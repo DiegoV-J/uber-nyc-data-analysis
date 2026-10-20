@@ -486,12 +486,39 @@ BEGIN
         -- BASE_REJECTION_RULES with the analysis window injected in position 2,
         -- so every rejection reason names the same rule the Python audit names.
         --
-        -- The single star projection below (SELECT s.*) is confined to the ETL
-        -- staging pass: it carries the 29 canonical columns forward into the
-        -- INSERT, whose column list is fully explicit. Script 03 never uses
-        -- SELECT *.
+        -- The projection below carries the 29 canonical columns forward by name
+        -- (no SELECT * anywhere in this repository), then adds every derived
+        -- column and the first-match rejection reason.
         ;WITH enriched AS (
-            SELECT  s.*,
+            SELECT  s.service_type,
+                    s.hvfhv_license_num,
+                    s.platform,
+                    s.request_datetime,
+                    s.on_scene_datetime,
+                    s.pickup_datetime,
+                    s.dropoff_datetime,
+                    s.pu_location_id,
+                    s.do_location_id,
+                    s.trip_miles,
+                    s.trip_time_mins,
+                    s.base_passenger_fare,
+                    s.tolls,
+                    s.bcf,
+                    s.sales_tax,
+                    s.congestion_surcharge,
+                    s.airport_fee,
+                    s.tips,
+                    s.driver_pay,
+                    s.cbd_congestion_fee,
+                    s.total_amount,
+                    s.shared_request_flag,
+                    s.shared_match_flag,
+                    s.wav_request_flag,
+                    s.wav_match_flag,
+                    s.access_a_ride_flag,
+                    s.passenger_count,
+                    s.payment_type,
+                    s.source_file,
                     -- Speed is undefined at zero distance: NULL, never a divide-by-zero.
                     CASE WHEN s.trip_miles > 0 AND s.trip_time_mins > 0
                          THEN s.trip_miles / (s.trip_time_mins / 60.0)
@@ -699,7 +726,10 @@ BEGIN
                 CAST(SUM(f.trip_time_mins) AS FLOAT),
                 CAST(SUM(f.trip_miles) AS FLOAT),
                 CAST(AVG(f.speed_mph) AS FLOAT),
-                CAST(AVG(f.take_rate) AS FLOAT),
+                -- Ratio of sums, not a mean of ratios: a mean of per-trip take-rates is
+                -- dominated by trips whose fare base is near the materiality floor.
+                CAST(1 - CAST(SUM(f.driver_pay - COALESCE(f.tolls, 0)) AS FLOAT)
+                         / NULLIF(CAST(SUM(f.platform_gross) AS FLOAT), 0) AS FLOAT),
                 CAST(AVG(f.revenue_per_min) AS FLOAT),
                 CAST(AVG(f.precipitation) AS FLOAT),
                 MAX(f.is_precipitating)
@@ -740,7 +770,8 @@ BEGIN
                 CAST(SUM(f.driver_pay) AS FLOAT),
                 CAST(SUM(COALESCE(f.tips, 0)) AS FLOAT),
                 CAST(SUM(f.base_passenger_fare) AS FLOAT),
-                CAST(AVG(f.take_rate) AS FLOAT),
+                CAST(1 - CAST(SUM(f.driver_pay - COALESCE(f.tolls, 0)) AS FLOAT)
+                         / NULLIF(CAST(SUM(f.platform_gross) AS FLOAT), 0) AS FLOAT),
                 CAST(AVG(f.revenue_per_min) AS FLOAT),
                 CAST(AVG(f.approach_minutes) AS FLOAT)
         FROM dbo.fact_trips AS f
@@ -765,6 +796,14 @@ BEGIN
         -- The window is the observed pickup span of the fact, in hours, and it
         -- drives pickups_per_hour. PERCENTILE_CONT needs a sort per partition:
         -- it is the expensive step of this procedure, by design.
+        --
+        -- The score is built as a chain of CTEs (merged -> scored -> paid ->
+        -- earnings -> normalised -> composed -> ranked -> flagged_zones). Each
+        -- level carries the previous one forward with `SELECT <alias>.*` and
+        -- adds exactly one concept, which keeps every formula readable on its
+        -- own line. Those carry-forward projections are the only `alias.*`
+        -- projections in the repository: the analytical queries in script 03
+        -- name every column.
         SELECT @observed_hours = CAST(
                    CASE WHEN ISNULL(DATEDIFF(HOUR, MIN(f.pickup_datetime), MAX(f.pickup_datetime)), 0) < 1
                         THEN 1
@@ -936,6 +975,8 @@ BEGIN
         ),
         flagged_zones AS (
             SELECT  r.*,
+                    z.zone,
+                    z.borough,
                     CAST(CASE WHEN z.borough <> 'EWR' THEN 1 ELSE 0 END AS BIT) AS is_nyc_zone,
                     CAST(CASE WHEN r.total_trips >= 250 AND z.borough <> 'EWR'
                               THEN 1 ELSE 0 END AS BIT) AS eligible_for_ranking

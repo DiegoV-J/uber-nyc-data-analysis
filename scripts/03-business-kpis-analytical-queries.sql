@@ -65,7 +65,12 @@ WITH trip_kpi AS (
         CAST(100.0 * AVG(CAST(f.is_manhattan_pickup AS FLOAT)) AS FLOAT) AS pct_manhattan_pickup,
         CAST(100.0 * AVG(CAST(f.is_precipitating AS FLOAT)) AS FLOAT)    AS pct_precipitating,
         -- platform_gross = base_passenger_fare + congestion_surcharge + airport_fee
-        CAST(1 - CAST(SUM(CASE WHEN f.service_type = 'hvfhv' THEN f.driver_pay END) AS FLOAT)
+        -- Tolls are a pass-through: driver_pay includes toll reimbursement while the
+        -- fare base does not, so tolls are removed from the numerator to keep both
+        -- sides of the ratio symmetric. Omitting this produced take-rates of -2.6 on
+        -- toll-heavy trips (see src/feature_engineering.py::take_rate).
+        CAST(1 - CAST(SUM(CASE WHEN f.service_type = 'hvfhv'
+                               THEN f.driver_pay - COALESCE(f.tolls, 0) END) AS FLOAT)
                  / NULLIF(CAST(SUM(CASE WHEN f.service_type = 'hvfhv' THEN f.platform_gross END) AS FLOAT), 0)
             AS FLOAT)                                                    AS hvfhv_take_rate,
         CAST(AVG(f.approach_minutes) AS FLOAT)                           AS avg_approach_minutes,
@@ -168,7 +173,8 @@ SELECT
     CAST(SUM(f.driver_pay) AS FLOAT)                                 AS driver_pay,
     CAST(SUM(f.platform_gross) AS FLOAT)                             AS platform_gross,
     CAST(CASE WHEN f.service_type = 'hvfhv'
-              THEN 1 - CAST(SUM(f.driver_pay) AS FLOAT)
+              -- Tolls are pass-through on both sides of the ratio (see Query 1).
+              THEN 1 - CAST(SUM(f.driver_pay - COALESCE(f.tolls, 0)) AS FLOAT)
                        / NULLIF(CAST(SUM(f.platform_gross) AS FLOAT), 0)
          END AS FLOAT)                                               AS take_rate,
     CAST(AVG(f.revenue_per_min) AS FLOAT)                            AS avg_revenue_per_min,
@@ -247,6 +253,13 @@ WITH span AS (
                AS observed_hours
     FROM dbo.fact_trips AS f
 ),
+zone_total AS (
+    -- Demand base: every service, real zones only.
+    SELECT f.pu_location_id, COUNT_BIG(*) AS trips
+    FROM dbo.fact_trips AS f
+    WHERE f.pu_location_id BETWEEN 1 AND 263
+    GROUP BY f.pu_location_id
+),
 approach AS (
     SELECT
         f.pu_location_id,
@@ -274,47 +287,88 @@ zone_wait AS (
     FROM approach AS a
     GROUP BY a.pu_location_id
 ),
-measured AS (
+citywide AS (
+    -- Fallback for a zone with no measured HVFHV approach: the median of the
+    -- per-zone medians, exactly as the Python feature stage fills it.
+    SELECT MAX(x.citywide_median) AS citywide_median
+    FROM (
+        SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY w.median_approach_mins)
+                   OVER () AS citywide_median
+        FROM zone_wait AS w
+    ) AS x
+),
+zone_level AS (
     SELECT
-        w.pu_location_id,
+        t.pu_location_id,
+        t.trips,
         w.hvfhv_trips,
         w.mean_approach_mins,
         w.median_approach_mins,
         w.p90_approach_mins,
         w.pct_approach_over_10min,
-        CAST(w.hvfhv_trips / NULLIF(s.observed_hours, 0) AS FLOAT)          AS pickups_per_hour,
-        CAST(ROUND(CASE WHEN w.median_approach_mins < 0.25 THEN 0.25
-                        WHEN w.median_approach_mins > 30.0 THEN 30.0
-                        ELSE w.median_approach_mins END, 2) AS FLOAT)       AS expected_deadhead_mins
-    FROM zone_wait AS w
+        CASE WHEN w.median_approach_mins IS NULL THEN 'citywide_median_fallback'
+             ELSE 'measured_hvfhv_approach' END                             AS deadhead_source,
+        CAST(ROUND(CASE WHEN COALESCE(w.median_approach_mins, c.citywide_median, 3.0) < 0.25 THEN 0.25
+                        WHEN COALESCE(w.median_approach_mins, c.citywide_median, 3.0) > 30.0 THEN 30.0
+                        ELSE COALESCE(w.median_approach_mins, c.citywide_median, 3.0) END, 2) AS FLOAT)
+                                                                        AS expected_deadhead_mins,
+        CAST(t.trips / NULLIF(s.observed_hours, 0) AS FLOAT)             AS pickups_per_hour
+    FROM zone_total AS t
+    LEFT JOIN zone_wait AS w ON w.pu_location_id = t.pu_location_id
+    CROSS JOIN citywide AS c
     CROSS JOIN span AS s
+),
+filled AS (
+    SELECT
+        l.pu_location_id,
+        l.trips,
+        l.hvfhv_trips,
+        l.mean_approach_mins,
+        l.median_approach_mins,
+        l.p90_approach_mins,
+        l.pct_approach_over_10min,
+        l.deadhead_source,
+        l.expected_deadhead_mins,
+        l.pickups_per_hour,
+        -- p_no_trip_within_10min: the share of approaches longer than the
+        -- 10-minute deadhead horizon, median-filled when the zone has no HVFHV.
+        COALESCE(l.pct_approach_over_10min,
+                 PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY l.pct_approach_over_10min)
+                     OVER ())                                            AS p_no_trip_within_10min
+    FROM zone_level AS l
 ),
 decile AS (
     SELECT
-        m.pu_location_id,
-        m.hvfhv_trips,
-        m.mean_approach_mins,
-        m.median_approach_mins,
-        m.p90_approach_mins,
-        m.pct_approach_over_10min,
-        m.pickups_per_hour,
-        m.expected_deadhead_mins,
-        ROW_NUMBER() OVER (ORDER BY m.expected_deadhead_mins ASC) AS wait_rank,
-        NTILE(10)    OVER (ORDER BY m.expected_deadhead_mins ASC) AS deadhead_risk_decile
-    FROM measured AS m
+        f.pu_location_id,
+        f.trips,
+        f.hvfhv_trips,
+        f.mean_approach_mins,
+        f.median_approach_mins,
+        f.p90_approach_mins,
+        f.pct_approach_over_10min,
+        f.p_no_trip_within_10min,
+        f.pickups_per_hour,
+        f.expected_deadhead_mins,
+        f.deadhead_source,
+        ROW_NUMBER() OVER (ORDER BY f.expected_deadhead_mins ASC, f.pu_location_id ASC) AS wait_rank,
+        NTILE(10)    OVER (ORDER BY f.expected_deadhead_mins ASC)                      AS deadhead_risk_decile
+    FROM filled AS f
 )
 SELECT
     d.deadhead_risk_decile,
     d.pu_location_id,
     z.zone,
     z.borough,
+    d.trips,
     d.hvfhv_trips,
-    ROUND(d.mean_approach_mins, 2)                                       AS mean_approach_mins,
-    ROUND(d.median_approach_mins, 2)                                     AS median_approach_mins,
-    ROUND(d.p90_approach_mins, 2)                                        AS p90_approach_mins,
+    ROUND(CAST(d.mean_approach_mins AS FLOAT), 2)                        AS mean_approach_mins,
+    ROUND(CAST(d.median_approach_mins AS FLOAT), 2)                      AS median_approach_mins,
+    ROUND(CAST(d.p90_approach_mins AS FLOAT), 2)                         AS p90_approach_mins,
     ROUND(100.0 * d.pct_approach_over_10min, 2)                          AS pct_approach_over_10min,
+    ROUND(d.p_no_trip_within_10min, 6)                                   AS p_no_trip_within_10min,
     ROUND(d.pickups_per_hour, 4)                                         AS pickups_per_hour,
     ROUND(d.expected_deadhead_mins, 2)                                   AS expected_deadhead_mins,
+    d.deadhead_source,
     d.wait_rank,
     CASE WHEN d.expected_deadhead_mins >= 10.0 THEN 'CRITICAL -- reposition before ending the trip'
          WHEN d.expected_deadhead_mins >= 6.0  THEN 'HIGH -- drive to a demand core'
@@ -427,15 +481,15 @@ WITH zone_pay AS (
 ),
 ranked AS (
     SELECT
-        z.pu_location_id,
-        z.trips,
-        z.driver_pay,
-        ROW_NUMBER() OVER (ORDER BY z.driver_pay DESC)                  AS revenue_rank,
-        SUM(z.driver_pay) OVER (ORDER BY z.driver_pay DESC
+        zp.pu_location_id,
+        zp.trips,
+        zp.driver_pay,
+        ROW_NUMBER() OVER (ORDER BY zp.driver_pay DESC)                 AS revenue_rank,
+        SUM(zp.driver_pay) OVER (ORDER BY zp.driver_pay DESC
             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW)           AS cumulative_pay,
-        SUM(z.driver_pay) OVER ()                                       AS total_pay,
+        SUM(zp.driver_pay) OVER ()                                      AS total_pay,
         COUNT_BIG(*) OVER ()                                            AS zone_count
-    FROM zone_pay AS z
+    FROM zone_pay AS zp
 ),
 shares AS (
     SELECT
@@ -464,8 +518,8 @@ crossing AS (
 SELECT
     c.revenue_rank,
     c.pu_location_id,
-    z.zone,
-    z.borough,
+    dz.zone,
+    dz.borough,
     c.trips,
     ROUND(c.driver_pay, 2)                                              AS driver_pay,
     c.cumulative_share,
@@ -475,7 +529,7 @@ SELECT
     SUM(CASE WHEN ISNULL(c.prior_cumulative_share, 0) < 0.8
                   AND c.cumulative_share >= 0.8 THEN 1 ELSE 0 END) OVER () AS is_80pct_zone
 FROM crossing AS c
-INNER JOIN dbo.dim_zone AS z ON z.location_id = c.pu_location_id
+INNER JOIN dbo.dim_zone AS dz ON dz.location_id = c.pu_location_id
 ORDER BY c.revenue_rank;
 GO
 

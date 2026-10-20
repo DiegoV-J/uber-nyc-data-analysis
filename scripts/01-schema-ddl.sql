@@ -428,9 +428,13 @@ CREATE TABLE dbo.fact_trips (
         CHECK (is_unknown_zone IN (0, 1) AND is_weekend IN (0, 1)
            AND is_rush_hour IN (0, 1) AND is_airport_pickup IN (0, 1)
            AND is_airport_dropoff IN (0, 1) AND is_manhattan_pickup IN (0, 1)),
-    -- take_rate is a platform concept: present for HVFHV, NULL for yellow.
+    -- take_rate is a platform concept: it is present for HVFHV and always NULL
+    -- for yellow. It is NULL in two further cases by construction -- a fare base
+    -- below USD 5.00, or a ratio outside [-1, 1] -- so the surviving values are
+    -- economically possible by definition and can be range-constrained.
     CONSTRAINT CK_fact_trips_take_rate
-        CHECK (take_rate IS NULL OR (service_type = 'hvfhv' AND take_rate BETWEEN -1 AND 1))
+        CHECK (take_rate IS NULL
+               OR (service_type = 'hvfhv' AND take_rate BETWEEN -1.0 AND 1.0))
 );
 GO
 
