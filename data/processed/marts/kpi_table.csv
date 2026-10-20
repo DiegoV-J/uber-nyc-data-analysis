@@ -1,0 +1,27 @@
+metric,label_en,label_es,value,unit
+total_trips,Total Trips Analysed,Viajes Totales Analizados,95572345.0,count
+total_passenger_spend_usd,Total Passenger Spend,Gasto Total del Pasajero,3082070793.97,USD
+total_driver_pay_usd,Total Driver Pay,Pago Total al Conductor,1993848691.24,USD
+total_tips_usd,Total Tips,Propinas Totales,139428685.27,USD
+avg_fare_usd,Average Base Fare,Tarifa Base Media,25.12,USD
+avg_driver_pay_usd,Average Driver Pay / Trip,Pago Medio por Viaje,20.86,USD
+avg_tip_usd,Average Tip / Trip,Propina Media por Viaje,1.46,USD
+avg_duration_mins,Average Trip Duration,Duración Media del Viaje,19.18,min
+avg_distance_miles,Average Trip Distance,Distancia Media del Viaje,4.77,mi
+avg_speed_mph,Average Speed,Velocidad Media,13.23,mph
+avg_revenue_per_min_usd,Average Revenue / Minute,Ingreso Medio por Minuto,1.1073,USD
+overall_tip_ratio,Tip Ratio (tips / base fare),Ratio de Propina,0.0581,ratio
+pct_rush_hour,Rush-Hour Trips,Viajes en Hora Punta,28.57,%
+pct_weekend,Weekend Trips,Viajes en Fin de Semana,27.56,%
+pct_airport_pickup,Airport Pickups,Recogidas en Aeropuerto,4.23,%
+pct_manhattan_pickup,Manhattan Pickups,Recogidas en Manhattan,45.02,%
+pct_precipitating,Trips During Precipitation,Viajes con Precipitación,14.18,%
+hvfhv_take_rate,HVFHV Platform Take-Rate,Take-Rate de Plataformas HVFHV,0.2566,ratio
+avg_approach_minutes,Average Approach Time,Tiempo Medio de Aproximación,4.66,min
+median_approach_minutes,Median Approach Time,Tiempo Mediano de Aproximación,3.93,min
+deadhead_share_of_working_time,Measured Approach-Time Share (deadhead lower bound),Proporción Medida de Tiempo de Aproximación (cota inferior del deadhead),0.1699,ratio
+utilisation_assumption_for_modelling,Utilisation Used in the Financial Model,Utilización Usada en el Modelo Financiero,0.62,ratio
+earnings_per_working_hour_usd,Driver Earnings / Working Hour,Ingreso del Conductor / Hora Trabajada,54.16,USD/h
+earnings_per_productive_hour_usd,Driver Earnings / Productive Hour,Ingreso del Conductor / Hora Productiva,65.25,USD/h
+tlc_min_pay_compliance_rate,TLC Minimum Pay Compliance,Cumplimiento del Pago Mínimo TLC,0.3385,ratio
+pickup_zones_active,Active Pickup Zones,Zonas de Recogida Activas,263.0,count

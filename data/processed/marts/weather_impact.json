@@ -1,0 +1,10 @@
+{
+  "elasticity_log_trips_per_mm": -0.798,
+  "std_error": 1.652,
+  "r_squared_within": 0.0001,
+  "fare_elasticity_pct_per_mm": 0.6867,
+  "fare_std_error": 0.264,
+  "fare_r_squared_within": 0.0024,
+  "observations": 2959,
+  "interpretation": "Percentage change in city-wide hourly trips / average fare for each additional millimetre of hourly precipitation, net of 168 hour-of-week fixed effects (Frisch-Waugh-Lovell within transformation)."
+}

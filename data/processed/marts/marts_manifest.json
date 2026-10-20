@@ -1,0 +1,277 @@
+{
+  "pipeline_version": "2.0.0",
+  "run_id": "20261020T173516-6cacfb",
+  "generated_at": "2026-10-20T17:37:36.356759+00:00",
+  "mart_count": 16,
+  "marts": {
+    "kpi_table": {
+      "file": "kpi_table.csv",
+      "rows": 26,
+      "columns": [
+        "metric",
+        "label_en",
+        "label_es",
+        "value",
+        "unit"
+      ],
+      "description": "Headline KPIs, bilingual labels",
+      "format": "csv"
+    },
+    "zone_hour_demand": {
+      "file": "zone_hour_demand.csv",
+      "rows": 6236,
+      "columns": [
+        "pu_location_id",
+        "pickup_zone",
+        "pickup_borough",
+        "pickup_hour",
+        "trips",
+        "driver_pay",
+        "tips",
+        "avg_revenue_per_min",
+        "avg_speed_mph",
+        "avg_duration_mins"
+      ],
+      "description": "Demand, revenue and speed per TLC zone and hour of day.",
+      "format": "csv"
+    },
+    "heatmap_dow_hour": {
+      "file": "heatmap_dow_hour.csv",
+      "rows": 168,
+      "columns": [
+        "pickup_dow",
+        "day_name",
+        "pickup_hour",
+        "trips",
+        "avg_speed_mph",
+        "avg_revenue_per_min",
+        "implied_hourly_usd",
+        "avg_duration_mins"
+      ],
+      "description": "City-wide 24x7 grid of speed and revenue per minute.",
+      "format": "csv"
+    },
+    "borough_summary": {
+      "file": "borough_summary.csv",
+      "rows": 7,
+      "columns": [
+        "borough",
+        "trips",
+        "driver_pay",
+        "tips",
+        "avg_revenue_per_min",
+        "avg_speed_mph",
+        "avg_distance_miles",
+        "avg_duration_mins",
+        "avg_tip_ratio"
+      ],
+      "description": "Borough-level aggregation across all services.",
+      "format": "csv"
+    },
+    "platform_economics": {
+      "file": "platform_economics.csv",
+      "rows": 3,
+      "columns": [
+        "platform",
+        "service_type",
+        "trips",
+        "base_fare",
+        "tips",
+        "driver_pay",
+        "platform_gross",
+        "take_rate",
+        "avg_revenue_per_min",
+        "implied_hourly_usd",
+        "avg_duration_mins",
+        "avg_distance_miles",
+        "avg_tip_ratio",
+        "avg_approach_minutes"
+      ],
+      "description": "Unit economics per platform (Uber, Lyft, Via, Juno, Yellow).",
+      "format": "csv"
+    },
+    "service_comparison": {
+      "file": "service_comparison.csv",
+      "rows": 2,
+      "columns": [
+        "service_type",
+        "trips",
+        "driver_pay",
+        "avg_fare",
+        "avg_driver_pay",
+        "avg_tip",
+        "avg_tip_ratio",
+        "avg_duration_mins",
+        "avg_distance_miles",
+        "avg_speed_mph",
+        "avg_revenue_per_min",
+        "implied_hourly_usd",
+        "pct_rush_hour",
+        "pct_weekend",
+        "pct_airport",
+        "pct_manhattan"
+      ],
+      "description": "Yellow medallion vs high-volume for-hire head-to-head.",
+      "format": "csv"
+    },
+    "daily_demand": {
+      "file": "daily_demand.csv",
+      "rows": 130,
+      "columns": [
+        "date_key",
+        "trips",
+        "driver_pay",
+        "avg_revenue_per_min",
+        "avg_speed_mph",
+        "avg_precipitation_mm",
+        "avg_temperature_c",
+        "any_precipitation",
+        "is_weekend"
+      ],
+      "description": "Daily demand, revenue and weather for the time series charts.",
+      "format": "csv"
+    },
+    "city_hourly_demand": {
+      "file": "city_hourly_demand.csv",
+      "rows": 2963,
+      "columns": [
+        "pickup_date",
+        "pickup_hour",
+        "trips",
+        "avg_fare",
+        "driver_pay",
+        "avg_revenue_per_min"
+      ],
+      "description": "City-wide hourly trip counts and fares, the input to the weather regression.",
+      "format": "csv"
+    },
+    "pay_stats": {
+      "file": "pay_stats.csv",
+      "rows": 4,
+      "columns": [
+        "service_type",
+        "period",
+        "n",
+        "p10",
+        "p25",
+        "p50",
+        "p75",
+        "p90",
+        "p99",
+        "mean",
+        "sd"
+      ],
+      "description": "Percentiles of implied hourly driver income by service and peak regime.",
+      "format": "csv"
+    },
+    "pay_distribution": {
+      "file": "pay_distribution.csv",
+      "rows": 120,
+      "columns": [
+        "service_type",
+        "period",
+        "bin_lo",
+        "bin_hi",
+        "trips",
+        "density"
+      ],
+      "description": "Histogram of implied hourly income, 5 USD bins, for KDE/violin plots.",
+      "format": "csv"
+    },
+    "trip_duration_hist": {
+      "file": "trip_duration_hist.csv",
+      "rows": 240,
+      "columns": [
+        "service_type",
+        "duration_min_bin",
+        "trips"
+      ],
+      "description": "Trip duration histogram by service.",
+      "format": "csv"
+    },
+    "pareto_zones": {
+      "file": "pareto_zones.csv",
+      "rows": 261,
+      "columns": [
+        "revenue_rank",
+        "pu_location_id",
+        "zone",
+        "borough",
+        "trips",
+        "driver_pay",
+        "cumulative_share",
+        "cumulative_zone_share"
+      ],
+      "description": "Pareto / 80-20 revenue concentration across TLC zones.",
+      "format": "csv"
+    },
+    "airport_economics": {
+      "file": "airport_economics.csv",
+      "rows": 2,
+      "columns": [
+        "segment",
+        "trips",
+        "avg_fare",
+        "avg_driver_pay",
+        "avg_distance_miles",
+        "avg_duration_mins",
+        "avg_revenue_per_min",
+        "implied_hourly_usd",
+        "avg_tip_ratio",
+        "avg_speed_mph"
+      ],
+      "description": "Airport-pickup vs street-pickup economics.",
+      "format": "csv"
+    },
+    "tlc_min_pay_sensitivity": {
+      "file": "tlc_min_pay_sensitivity.csv",
+      "rows": 3,
+      "columns": [
+        "schedule",
+        "per_minute",
+        "per_mile",
+        "trips",
+        "coverage_rate",
+        "avg_driver_pay_net_tolls",
+        "avg_floor_usd"
+      ],
+      "description": "TLC minimum-pay floor coverage under three published rate schedules.",
+      "format": "csv"
+    },
+    "unit_economics": {
+      "file": "unit_economics.csv",
+      "rows": 15,
+      "columns": [
+        "vehicle_code",
+        "vehicle_en",
+        "vehicle_es",
+        "weekly_hours",
+        "gross_hourly_usd",
+        "variable_cost_per_hour_usd",
+        "fixed_cost_per_hour_usd",
+        "net_hourly_usd",
+        "net_weekly_usd",
+        "net_annual_usd",
+        "variable_cost_per_mile_usd",
+        "miles_per_hour"
+      ],
+      "description": "ICE vs EV vs TLC lease driver economics.",
+      "format": "csv"
+    },
+    "take_rate_sensitivity": {
+      "file": "take_rate_sensitivity.csv",
+      "rows": 49,
+      "columns": [
+        "take_rate",
+        "utilisation",
+        "gross_booking_per_hour_usd",
+        "driver_gross_per_hour_usd",
+        "vehicle_variable_cost_per_hour_usd",
+        "net_hourly_usd",
+        "net_weekly_40h_usd"
+      ],
+      "description": "Net hourly driver income surface across take-rate and utilisation.",
+      "format": "csv"
+    }
+  }
+}

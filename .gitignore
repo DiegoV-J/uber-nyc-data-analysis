@@ -1,44 +1,114 @@
-# Byte-compiled / optimized / DLL files
+# =============================================================================
+#  Byte-compiled / optimised / caches
+# =============================================================================
 __pycache__/
 *.py[cod]
 *$py.class
 *.pyc
 
-# Virtual environments
+# =============================================================================
+#  Virtual environments
+# =============================================================================
 venv/
 .venv/
 env/
 .env
 
-# Raw data (too large for git)
-data/raw/*.csv
-data/raw/*.parquet
-data/raw/*.json
+# =============================================================================
+#  Raw data lake -- 2.1 GB of official NYC TLC Parquet, reproducible by
+#  `python run_pipeline.py download-real-data`. Never commit it.
+# =============================================================================
+data/raw/
+data/interim/
+data/warehouse/*.duckdb
+data/warehouse/*.duckdb.wal
 
-# Tableau workbooks (binary, use specs instead)
-*.twb
-*.twbx
+# Large processed artefacts: the full 95.6M-row feature table and its samples.
+# Small aggregated marts (data/processed/marts/*.csv) ARE committed because they
+# are the contract consumed by Excel, BI and the LaTeX engine.
+data/processed/trips_features.parquet
+data/processed/trips_sample.parquet
+data/processed/trips_clean.parquet
+data/processed/trips-features.parquet
+data/processed/trips-clean.parquet
 
-# Excel temp files
+# Derived geospatial artefacts are rebuildable from the official shapefile.
+data/lookup_tables/taxi_zones.geojson
+data/lookup_tables/taxi_boroughs.geojson
+data/lookup_tables/*.shp
+data/lookup_tables/*.shx
+data/lookup_tables/*.dbf
+data/lookup_tables/*.prj
+data/lookup_tables/*.zip
+
+# =============================================================================
+#  Logs
+# =============================================================================
+logs/
+*.log
+
+# =============================================================================
+#  LaTeX build byproducts (the .tex sources and the compiled PDFs are kept)
+# =============================================================================
+reports/*.aux
+reports/*.log
+reports/*.out
+reports/*.toc
+reports/*.fls
+reports/*.fdb_latexmk
+reports/*.synctex.gz
+reports/latex_templates/*.aux
+reports/latex_templates/*.log
+reports/latex_templates/*.out
+reports/latex_templates/*.toc
+reports/latex_templates/build/
+
+# =============================================================================
+#  Excel temp files
+# =============================================================================
 ~$*.xlsx
 ~$*.xlsm
 
-# Jupyter
+# =============================================================================
+#  Jupyter / notebooks
+# =============================================================================
 .ipynb_checkpoints/
 
-# OS
+# =============================================================================
+#  OS
+# =============================================================================
 .DS_Store
 Thumbs.db
 
-# IDE
+# =============================================================================
+#  IDE
+# =============================================================================
 .vscode/
 .idea/
 
-# Logs
-*.log
-.env
+# =============================================================================
+#  Local databases / secrets
+# =============================================================================
 *.sqlite
 *.db
 .env
-*.sqlite
-*.db
+superset/.env
+bi_analytics/superset/.env
+
+# =============================================================================
+#  Agent / developer scratch files (never committed)
+#  Root-level files prefixed with an underscore are throwaway probes.
+# =============================================================================
+/_*.py
+/_*.tex
+/_*.txt
+/_*.png
+/_*.log
+/_probe_build/
+/_qa_build/
+/.tmp/
+
+# =============================================================================
+#  Harness mission brief (input artefact, not part of the deliverable)
+# =============================================================================
+mega_prompt_para_harness_multi_agente_nyc_tlc_data_analytics.txt
