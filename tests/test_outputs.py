@@ -263,6 +263,52 @@ class TestReports:
             pytest.skip("no vector charts yet")
         assert len(pdfs) >= 5
 
+    def test_each_figure_has_pdf_and_png(self) -> None:
+        assets = REPORTS_DIR / "assets"
+        if not assets.exists() or not list(assets.glob("*.pdf")):
+            pytest.skip("report assets not built")
+        for pdf in assets.glob("*.pdf"):
+            png = pdf.with_suffix(".png")
+            assert png.exists(), f"{png.name} missing for {pdf.name}"
+            assert pdf.stat().st_size > 5_000, f"{pdf.name} suspiciously small"
+
+    def test_spanish_figure_set_is_localised(self) -> None:
+        """The Spanish edition must carry its own translated figure set."""
+        es_dir = REPORTS_DIR / "assets" / "es"
+        if not es_dir.exists():
+            pytest.skip("Spanish figure set not built")
+        en_pdfs = {p.name for p in (REPORTS_DIR / "assets").glob("*.pdf")}
+        es_pdfs = {p.name for p in es_dir.glob("*.pdf")}
+        assert en_pdfs == es_pdfs, "EN and ES figure basenames must match 1:1"
+        for pdf in es_dir.glob("*.pdf"):
+            assert pdf.with_suffix(".png").exists(), f"{pdf.name} has no PNG twin"
+
+    def test_reports_do_not_mix_languages(self) -> None:
+        """Guard the defect where the Spanish PDF embedded English figure titles."""
+        es_pdf = REPORTS_DIR / "NYC_TLC_Informe_Ejecutivo.pdf"
+        en_pdf = REPORTS_DIR / "NYC_TLC_Executive_Report.pdf"
+        if not (es_pdf.exists() and en_pdf.exists()):
+            pytest.skip("reports not compiled")
+        try:
+            import pymupdf
+        except ImportError:
+            pytest.skip("pymupdf not installed")
+
+        def text_of(path: Path) -> str:
+            doc = pymupdf.open(path)
+            try:
+                return "\n".join(page.get_text() for page in doc)
+            finally:
+                doc.close()
+
+        es_text, en_text = text_of(es_pdf), text_of(en_pdf)
+        probe_en = "Where a driver's hour is worth most"
+        probe_es = "Dónde vale más la hora de un conductor"
+        assert probe_en in en_text, "English figure suptitle missing from the English report"
+        assert probe_es in es_text, "Spanish figure suptitle missing from the Spanish report"
+        assert probe_en not in es_text, "English figure title leaked into the Spanish report"
+        assert probe_es not in en_text, "Spanish figure title leaked into the English report"
+
 
 class TestReadme:
     def test_readme_is_bilingual(self) -> None:

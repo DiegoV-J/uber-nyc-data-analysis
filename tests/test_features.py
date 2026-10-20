@@ -67,6 +67,28 @@ class TestTakeRate:
         assert -0.5 < float(stats[0]) < 1.0
         assert float(stats[1]) <= 1.0
 
+    def test_take_rate_is_null_when_gross_booking_is_negligible(self, features_con) -> None:
+        """A ratio over a near-zero denominator is not a take-rate.
+
+        148k real HVFHV trips carry a platform gross of essentially zero; dividing by it
+        produced take-rates down to -1,408 and poisoned every AVG(take_rate) downstream.
+        The guard now requires at least USD 1.00 of gross booking.
+        """
+        bad = features_con.execute(
+            f"SELECT count(*) FROM {FEATURES_VIEW} "
+            f"WHERE take_rate IS NOT NULL AND platform_gross < 1.0"
+        ).fetchone()[0]
+        assert bad == 0
+
+    def test_take_rate_magnitude_never_explodes(self, features_con) -> None:
+        worst = features_con.execute(
+            f"SELECT min(take_rate), max(take_rate) FROM {FEATURES_VIEW} "
+            f"WHERE take_rate IS NOT NULL"
+        ).fetchone()
+        assert max(abs(float(worst[0])), abs(float(worst[1]))) < 50.0, (
+            f"take_rate magnitude {worst} indicates a near-zero denominator leaked through"
+        )
+
 
 class TestApproachTime:
     def test_approach_is_measured_for_hvfhv(self, features_con) -> None:

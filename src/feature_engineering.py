@@ -215,10 +215,28 @@ def build_features_view(
             CAST(tips AS DOUBLE) / NULLIF(total_amount, 0)                  AS tip_ratio_total,
             CAST(base_passenger_fare + COALESCE(congestion_surcharge, 0)
                  + COALESCE(airport_fee, 0) AS DOUBLE)                      AS platform_gross,
-            CASE WHEN service_type = 'hvfhv'
-                 THEN CAST(1 - driver_pay / NULLIF(base_passenger_fare
-                         + COALESCE(congestion_surcharge, 0)
-                         + COALESCE(airport_fee, 0), 0) AS DOUBLE)
+            -- Take-rate: what the platform retains of the fare base.
+            --
+            -- Two corrections over the naive ratio, both forced by the real data:
+            --  (1) TOLLS are a pass-through. driver_pay includes toll reimbursement
+            --      while the fare base does not, so a JFK->Manhattan trip through a
+            --      tunnel produced a take-rate of -2.6 (a driver "keeping" 260% of a
+            --      fare that was mostly toll). Tolls are now removed from the
+            --      numerator so both sides of the ratio exclude them.
+            --  (2) A ratio needs a material denominator. 0.24% of HVFHV records carry
+            --      a fare base of a few cents; dividing by it produced -1,408 and
+            --      poisoned every AVG(take_rate) downstream. Require >= USD 5.00 of
+            --      fare base and keep only economically possible values in [-1, 1].
+            CASE
+                WHEN service_type = 'hvfhv'
+                 AND (base_passenger_fare + COALESCE(congestion_surcharge, 0)
+                      + COALESCE(airport_fee, 0)) >= 5.0
+                 AND 1 - (driver_pay - COALESCE(tolls, 0))
+                         / (base_passenger_fare + COALESCE(congestion_surcharge, 0)
+                            + COALESCE(airport_fee, 0)) BETWEEN -1 AND 1
+                THEN CAST(1 - (driver_pay - COALESCE(tolls, 0))
+                          / (base_passenger_fare + COALESCE(congestion_surcharge, 0)
+                             + COALESCE(airport_fee, 0)) AS DOUBLE)
             END                                                             AS take_rate,
             CASE WHEN request_datetime IS NOT NULL AND request_datetime <= pickup_datetime
                  THEN CAST(date_diff('second', request_datetime, pickup_datetime) / 60.0 AS DOUBLE)

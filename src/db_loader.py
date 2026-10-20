@@ -281,7 +281,12 @@ class DatabaseLoader:
                 CAST(sum(trip_time_mins) AS DOUBLE)             AS trip_minutes,
                 CAST(sum(trip_miles) AS DOUBLE)                 AS trip_miles,
                 CAST(avg(speed_mph) AS DOUBLE)                  AS avg_speed_mph,
-                CAST(avg(take_rate) AS DOUBLE)                  AS avg_take_rate,
+                -- Ratio of sums, not a mean of ratios: a mean of per-trip take-rates is
+                -- dominated by the handful of trips with near-zero gross booking.
+                CAST(1 - sum(driver_pay - COALESCE(tolls, 0))
+                         / NULLIF(sum(base_passenger_fare
+                         + COALESCE(congestion_surcharge, 0)
+                         + COALESCE(airport_fee, 0)), 0) AS DOUBLE) AS avg_take_rate,
                 CAST(avg(revenue_per_min) AS DOUBLE)            AS avg_revenue_per_min,
                 CAST(avg(precipitation) AS DOUBLE)              AS avg_precipitation,
                 CAST(max(is_precipitating) AS TINYINT)          AS any_precipitation

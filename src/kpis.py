@@ -158,7 +158,8 @@ def compute_kpi_snapshot(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
             CAST(avg(is_airport_pickup) AS DOUBLE)                      AS pct_airport_pickup,
             CAST(avg(is_manhattan_pickup) AS DOUBLE)                    AS pct_manhattan_pickup,
             CAST(avg(is_precipitating) AS DOUBLE)                       AS pct_precipitating,
-            CAST(1 - sum(CASE WHEN service_type = 'hvfhv' THEN driver_pay END)
+            CAST(1 - sum(CASE WHEN service_type = 'hvfhv'
+                              THEN driver_pay - COALESCE(tolls, 0) END)
                  / NULLIF(sum(CASE WHEN service_type = 'hvfhv'
                               THEN base_passenger_fare + COALESCE(congestion_surcharge,0)
                                    + COALESCE(airport_fee,0) END), 0) AS DOUBLE) AS hvfhv_take_rate,
@@ -433,8 +434,12 @@ def build_all_marts(con: duckdb.DuckDBPyConnection, snapshot: dict[str, Any]) ->
                CAST(sum(tips) AS DOUBLE) AS tips,
                CAST(sum(driver_pay) AS DOUBLE) AS driver_pay,
                CAST(sum(platform_gross) AS DOUBLE) AS platform_gross,
+               -- Tolls are a pass-through on both sides of the ratio (see
+               -- feature_engineering.take_rate); the aggregate is a ratio of sums, not
+               -- a mean of per-trip ratios.
                CAST(CASE WHEN service_type = 'hvfhv'
-                         THEN 1 - sum(driver_pay) / NULLIF(sum(platform_gross), 0)
+                         THEN 1 - sum(driver_pay - COALESCE(tolls, 0))
+                                  / NULLIF(sum(platform_gross), 0)
                     END AS DOUBLE) AS take_rate,
                CAST(avg(revenue_per_min) AS DOUBLE) AS avg_revenue_per_min,
                CAST(avg(revenue_per_min) * 60 AS DOUBLE) AS implied_hourly_usd,
