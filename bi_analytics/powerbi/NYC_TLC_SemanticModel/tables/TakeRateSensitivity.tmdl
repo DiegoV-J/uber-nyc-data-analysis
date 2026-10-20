@@ -1,0 +1,109 @@
+table TakeRateSensitivity
+	lineageTag: 6cf1f588-d666-581d-85c4-75fffdbf6760
+	description: Net driver income surface across take rate and utilisation.
+
+	column take_rate
+		dataType: double
+		formatString: 0.00
+		lineageTag: f9c9afae-54dc-5760-a808-677902761152
+		summarizeBy: none
+		sourceColumn: take_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column utilisation
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 67613f5c-2c0f-55ff-b8ae-716e3a78ec20
+		summarizeBy: none
+		sourceColumn: utilisation
+
+		annotation SummarizationSetBy = Automatic
+
+	column gross_booking_per_hour_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 02aefe54-138b-530d-8b40-2660bf22f80c
+		summarizeBy: none
+		sourceColumn: gross_booking_per_hour_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column driver_gross_per_hour_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 95f4eb47-a688-5e80-a930-d1b827a50990
+		summarizeBy: none
+		sourceColumn: driver_gross_per_hour_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_variable_cost_per_hour_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 3986200c-5219-5321-ae0e-ec8a6c5b0c4f
+		summarizeBy: none
+		sourceColumn: vehicle_variable_cost_per_hour_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_hourly_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 1211d72b-a94e-507c-b20b-7c0b2d864986
+		summarizeBy: none
+		sourceColumn: net_hourly_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_weekly_40h_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 9a82e8af-1955-5d26-9aae-b4067dc9d557
+		summarizeBy: none
+		sourceColumn: net_weekly_40h_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Scenario Net Hourly' = VAR Rate = [Scenario Take Rate]
+			VAR Utilisation = MEDIAN ( 'TakeRateSensitivity'[utilisation] )
+			RETURN
+			    AVERAGEX (
+			        FILTER (
+			            'TakeRateSensitivity',
+			            ABS ( 'TakeRateSensitivity'[take_rate] - Rate ) < 0.005
+			                && ABS ( 'TakeRateSensitivity'[utilisation] - Utilisation ) < 0.03
+			        ),
+			        'TakeRateSensitivity'[net_hourly_usd]
+			    )
+		formatString: $#,##0.00
+		displayFolder: 08 What-If
+		lineageTag: 8139e935-9140-5650-b2bf-045b8b0d038b
+		description: Net hourly driver income read off the real sensitivity surface at the selected take rate and median utilisation.
+
+	measure 'Net Hourly Spread' = MAX ( 'TakeRateSensitivity'[net_hourly_usd] )
+			- MIN ( 'TakeRateSensitivity'[net_hourly_usd] )
+		formatString: $#,##0.00
+		displayFolder: 08 What-If
+		lineageTag: bdc2cdf8-b69b-58c9-af09-c3606fa4603c
+		description: Range of net hourly outcomes across the whole surface.
+
+	partition TakeRateSensitivity = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("take_rate_sensitivity.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        take_rate = type number,
+				        utilisation = type number,
+				        gross_booking_per_hour_usd = type number,
+				        driver_gross_per_hour_usd = type number,
+				        vehicle_variable_cost_per_hour_usd = type number,
+				        net_hourly_usd = type number,
+				        net_weekly_40h_usd = type number
+				    ]
+				    )
+				in
+				    Typed

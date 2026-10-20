@@ -1,0 +1,26 @@
+table 'Take Rate Scenario'
+	lineageTag: 644d8e45-b700-5c46-ad2a-8f5bb5c3cf93
+	description: What-If parameter: take rate from 15% to 45% in 1-point steps.
+
+	column 'Take Rate Scenario'
+		dataType: double
+		formatString: 0.00
+		lineageTag: c12a128a-bfe9-52bd-86b4-2ccfb1f9327c
+		summarizeBy: none
+		sourceColumn: 'Take Rate Scenario'
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Scenario Take Rate' = SELECTEDVALUE ( 'Take Rate Scenario'[Take Rate Scenario], 0.25 )
+		formatString: 0.0%
+		displayFolder: 08 What-If
+		lineageTag: 02293be4-5fdc-51e8-89e4-981b26a5a115
+		description: Take rate currently selected on the What-If slicer (25% default).
+
+	partition 'Take Rate Scenario' = calculated
+		mode: import
+		source =
+				SELECTCOLUMNS (
+				    GENERATESERIES ( 0.15, 0.45, 0.01 ),
+				    "Take Rate Scenario", [Value]
+				)

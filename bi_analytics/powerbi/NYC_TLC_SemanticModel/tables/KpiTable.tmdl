@@ -1,0 +1,92 @@
+table KpiTable
+	lineageTag: 36cd9e71-88f8-5397-9a5f-3a907909e0f2
+	description: Published headline KPIs with bilingual labels. Metrics surfaced by measures: total_passenger_spend_usd, avg_fare_usd, deadhead_share_of_working_time (approach-only lower bound) and utilisation_assumption_for_modelling.
+
+	column metric
+		dataType: string
+		lineageTag: 9fa79f7a-b638-50f0-9862-115be4b0110d
+		summarizeBy: none
+		sourceColumn: metric
+
+		annotation SummarizationSetBy = Automatic
+
+	column label_en
+		dataType: string
+		lineageTag: 4d445dfe-da23-5420-a29f-d3ab8054a2cc
+		summarizeBy: none
+		sourceColumn: label_en
+
+		annotation SummarizationSetBy = Automatic
+
+	column label_es
+		dataType: string
+		lineageTag: 2dcd236f-dd40-5b1c-afa5-19761b2dd7b9
+		summarizeBy: none
+		sourceColumn: label_es
+
+		annotation SummarizationSetBy = Automatic
+
+	column value
+		dataType: double
+		formatString: #,0.00
+		lineageTag: a98a2f02-11b3-5ab1-bec4-1697394f6dba
+		summarizeBy: none
+		sourceColumn: value
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit
+		dataType: string
+		lineageTag: 242c5e2e-7df4-5211-96b4-3b71d2a6aea4
+		summarizeBy: none
+		sourceColumn: unit
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Total Passenger Spend' = CALCULATE ( SUM ( 'KpiTable'[value] ), 'KpiTable'[metric] = "total_passenger_spend_usd" )
+		formatString: $#,##0
+		displayFolder: 02 Driver Pay
+		lineageTag: 0bfa7580-8af2-5be7-8ec7-2323d8f74097
+		description: Citywide passenger spend taken from the published KPI snapshot, not recomputed from a partial mart.
+
+	measure 'Citywide Avg Fare' = CALCULATE ( SUM ( 'KpiTable'[value] ), 'KpiTable'[metric] = "avg_fare_usd" )
+		formatString: $#,##0.00
+		displayFolder: 02 Driver Pay
+		lineageTag: 778eadbc-b6a3-5186-b948-1bee53cc36c0
+		description: Average base fare per trip from the published KPI snapshot.
+
+	measure 'Measured Approach-Time Share (deadhead lower bound)' = CALCULATE (
+			    SUM ( 'KpiTable'[value] ),
+			    'KpiTable'[metric] = "deadhead_share_of_working_time"
+			)
+		formatString: 0.0%
+		displayFolder: 09 Assumptions
+		lineageTag: f99e5c95-ea86-5054-b2f0-f971bf39539a
+		description: Published share of working time spent on request-to-pickup approach. It is a lower bound on deadhead, not utilisation: 1 minus this value must never be used as a utilisation rate.
+
+	measure 'Modelling Utilisation Assumption' = CALCULATE (
+			    SUM ( 'KpiTable'[value] ),
+			    'KpiTable'[metric] = "utilisation_assumption_for_modelling"
+			)
+		formatString: 0.0%
+		displayFolder: 09 Assumptions
+		lineageTag: 2de91d85-6620-5bec-8948-8c86a7e303ad
+		description: Utilisation used by the financial model and the sensitivity surface (62%). Use this, or the TLC's published 53.3% time utilisation, for any utilisation calculation.
+
+	partition KpiTable = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("kpi_table.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        metric = type text,
+				        label_en = type text,
+				        label_es = type text,
+				        value = type number,
+				        unit = type text
+				    ]
+				    )
+				in
+				    Typed

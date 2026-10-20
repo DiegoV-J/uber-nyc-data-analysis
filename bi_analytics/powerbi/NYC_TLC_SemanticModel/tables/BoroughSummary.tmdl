@@ -1,0 +1,91 @@
+table BoroughSummary
+	lineageTag: 53458a1d-5929-5889-97c3-a89ae4216d65
+	description: Borough-level aggregation across all services.
+
+	column borough
+		dataType: string
+		lineageTag: 82702cef-1e70-5df2-bdcd-c529fc035a89
+		summarizeBy: none
+		sourceColumn: borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: daf62dd8-f70b-5b68-ab62-a46d174e189a
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column driver_pay
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 6366ec56-7b81-59ab-a516-2934a2b8a18a
+		summarizeBy: sum
+		sourceColumn: driver_pay
+
+		annotation SummarizationSetBy = Automatic
+
+	column tips
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: fe3434e2-1071-5196-ae99-2bcf1f867951
+		summarizeBy: sum
+		sourceColumn: tips
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_revenue_per_min
+		dataType: double
+		formatString: 0.0000
+		lineageTag: f6b6fc95-61d3-524a-8623-11c4bb0c40f8
+		summarizeBy: none
+		sourceColumn: avg_revenue_per_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_speed_mph
+		dataType: double
+		formatString: 0.0
+		lineageTag: 15c1f53f-9405-5bd9-851b-ace1d1e80e70
+		summarizeBy: none
+		sourceColumn: avg_speed_mph
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_tip_ratio
+		dataType: double
+		formatString: 0.0%
+		lineageTag: fce95403-1669-5bdf-9e15-c5cf1b539db3
+		summarizeBy: none
+		sourceColumn: avg_tip_ratio
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Borough Trips' = SUM ( 'BoroughSummary'[trips] )
+		formatString: #,0
+		displayFolder: 01 Demand
+		lineageTag: 2b9ff59e-5647-5e43-bab8-1ad870cf9065
+		description: Trips aggregated at borough grain.
+
+	partition BoroughSummary = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("borough_summary.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        borough = type text,
+				        trips = Int64.Type,
+				        driver_pay = type number,
+				        tips = type number,
+				        avg_revenue_per_min = type number,
+				        avg_speed_mph = type number,
+				        avg_tip_ratio = type number
+				    ]
+				    )
+				in
+				    Typed

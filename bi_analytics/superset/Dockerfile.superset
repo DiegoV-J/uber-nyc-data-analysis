@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+# =============================================================================
+#  Apache Superset 4.x + DuckDB dialect
+#  ---------------------------------------------------------------------------
+#  Why a custom image?  Superset ships with a fixed set of SQLAlchemy dialects
+#  and DuckDB is not one of them.  Without `duckdb-engine` the "Add database"
+#  form accepts the URI and then fails at connect time with
+#  "Can't load plugin: sqlalchemy.dialects:duckdb".  Installing both packages
+#  here is the single detail that makes this stack actually work.
+#
+#  Build (from bi_analytics/superset):
+#      docker compose -f docker-compose.superset.yml build
+# =============================================================================
+FROM apache/superset:4.1.1
+
+USER root
+
+# DuckDB 1.1.x is the last line with wheels for every CPython the base image
+# may use; duckdb-engine 0.17 is its matching SQLAlchemy dialect.
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir \
+        "duckdb==1.1.3" \
+        "duckdb-engine==0.17.0" \
+        "psycopg2-binary==2.9.9"
+
+# Bake the runtime config and the API bootstrap into the image so the stack is
+# reproducible even when the compose bind-mounts are removed.
+# SUPERSET_CONFIG_PATH points at /app/pythonpath/superset_config.py.
+COPY superset_config.py /app/pythonpath/superset_config.py
+COPY init_superset.py /app/pythonpath/init_superset.py
+
+# /app/data is where the read-only DuckDB volume is mounted; it must exist and
+# be traversable by the unprivileged superset user.
+RUN mkdir -p /app/data /app/superset_home && \
+    chown -R superset:superset /app/pythonpath /app/data /app/superset_home
+
+USER superset
+
+EXPOSE 8088

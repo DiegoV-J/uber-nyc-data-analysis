@@ -1,0 +1,201 @@
+table DailyDemand
+	lineageTag: b5393f61-9b94-5ff4-b6ac-963a7e0181ce
+	description: Daily citywide trips, pay and Central Park weather.
+
+	column date_key
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: 5fa8152e-2362-5afa-99d2-e24dede1ffa4
+		summarizeBy: none
+		sourceColumn: date_key
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 8ea6b28d-9660-5706-a09c-3bbab9965e10
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column driver_pay
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: da977b6d-f6d9-5cce-8c26-6f7492f2ae14
+		summarizeBy: sum
+		sourceColumn: driver_pay
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_revenue_per_min
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 5405e14d-57b8-5903-b5a4-2bbd827281b9
+		summarizeBy: none
+		sourceColumn: avg_revenue_per_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_speed_mph
+		dataType: double
+		formatString: 0.0
+		lineageTag: cbf3b97d-d532-5201-acd4-bd462fb56429
+		summarizeBy: none
+		sourceColumn: avg_speed_mph
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_precipitation_mm
+		dataType: double
+		formatString: 0.0
+		lineageTag: 5f4559b2-b4d6-5e39-9a81-938a17942555
+		summarizeBy: none
+		sourceColumn: avg_precipitation_mm
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_temperature_c
+		dataType: double
+		formatString: 0.0
+		lineageTag: 1fad47e4-93be-5350-aa17-d68a3cccdcd4
+		summarizeBy: none
+		sourceColumn: avg_temperature_c
+
+		annotation SummarizationSetBy = Automatic
+
+	column any_precipitation
+		dataType: double
+		formatString: 0
+		lineageTag: 2357eef3-e8aa-5020-8132-ddb9d120d615
+		summarizeBy: none
+		sourceColumn: any_precipitation
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_weekend
+		dataType: double
+		formatString: 0
+		lineageTag: e7cd2cea-bce2-52b0-bd27-bf0cc9ac847f
+		summarizeBy: none
+		sourceColumn: is_weekend
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Daily Trips' = SUM ( 'DailyDemand'[trips] )
+		formatString: #,0
+		displayFolder: 06 Time Intelligence
+		lineageTag: eaf23638-8c92-5feb-ad3a-92472d3b16cd
+		description: Trips on the selected days; the base of all time intelligence.
+
+	measure 'Avg Daily Trips' = AVERAGEX ( VALUES ( 'DailyDemand'[date_key] ), [Daily Trips] )
+		formatString: #,0
+		displayFolder: 06 Time Intelligence
+		lineageTag: 68c8b126-2177-59b1-a776-097cf64b86e4
+		description: Mean trips per day with data, robust to missing calendar days.
+
+	measure 'Trips MTD' = TOTALMTD ( [Daily Trips], 'Calendar'[Date] )
+		formatString: #,0
+		displayFolder: 06 Time Intelligence
+		lineageTag: 57c8f3db-550d-57a6-a0f3-0fc86e3daea6
+		description: Month-to-date trips.  Accrues from the first day of the selected month in the date dimension.
+
+	measure 'Trips YoY %' = VAR CurrentTrips = [Daily Trips]
+			VAR PriorTrips = CALCULATE ( [Daily Trips], SAMEPERIODLASTYEAR ( 'Calendar'[Date] ) )
+			RETURN
+			    DIVIDE ( CurrentTrips - PriorTrips, PriorTrips )
+		formatString: 0.0%
+		displayFolder: 06 Time Intelligence
+		lineageTag: 4b5b4c9f-4f0f-598e-899a-2c7e604998d1
+		description: Year-over-year change.  The dataset covers a single year, so this is expected to be blank until a second year is loaded.
+
+	measure 'Trips vs Prior Selected Month' = VAR CurrentMonth = MAX ( 'Calendar'[Month Start] )
+			VAR PriorAvailable =
+			    CALCULATE (
+			        MAX ( 'Calendar'[Month Start] ),
+			        REMOVEFILTERS ( 'Calendar' ),
+			        'Calendar'[Is Data Month] = TRUE,
+			        'Calendar'[Month Start] < CurrentMonth
+			    )
+			VAR CurrentTrips = [Daily Trips]
+			VAR PriorTrips =
+			    CALCULATE (
+			        [Daily Trips],
+			        REMOVEFILTERS ( 'Calendar' ),
+			        'Calendar'[Month Start] = PriorAvailable
+			    )
+			RETURN
+			    DIVIDE ( CurrentTrips - PriorTrips, PriorTrips )
+		formatString: 0.0%
+		displayFolder: 06 Time Intelligence
+		lineageTag: 7c25a8ff-0875-5bba-9319-2d58164f5514
+		description: Change against the previous month present in the data.  The four sampled months are non-contiguous, so this compares Jan to Apr to Jul to Oct and never invents the missing months.
+
+	measure 'Months with Data' = CALCULATE (
+			    DISTINCTCOUNT ( 'Calendar'[Month Start] ),
+			    'Calendar'[Is Data Month] = TRUE
+			)
+		formatString: #,0
+		displayFolder: 06 Time Intelligence
+		lineageTag: 51fefe91-0f2a-509f-8192-8eaf9eaa7dec
+		description: Number of months that actually contain trips; makes the non-contiguous window explicit instead of hiding it.
+
+	measure 'Avg Daily Revenue per Minute' = AVERAGE ( 'DailyDemand'[avg_revenue_per_min] )
+		formatString: 0.0000
+		displayFolder: 07 Weather Elasticity
+		lineageTag: 419d95a7-658a-5a42-ad21-899e259fe1f7
+		description: Average revenue per minute per day across the selected period.
+
+	measure 'Rain Trips Lift %' = VAR RainDays = CALCULATE ( [Avg Daily Trips], 'DailyDemand'[any_precipitation] = 1 )
+			VAR DryDays = CALCULATE ( [Avg Daily Trips], 'DailyDemand'[any_precipitation] = 0 )
+			RETURN
+			    DIVIDE ( RainDays - DryDays, DryDays )
+		formatString: 0.0%
+		displayFolder: 07 Weather Elasticity
+		lineageTag: 1f63a7cc-5519-5bb1-915a-66b313472b62
+		description: Average daily trips on wet days versus dry days.  Compares averages, not totals, so unequal day counts cannot bias it.
+
+	measure 'Rain Revenue Lift %' = VAR RainDays = CALCULATE ( [Avg Daily Revenue per Minute], 'DailyDemand'[any_precipitation] = 1 )
+			VAR DryDays = CALCULATE ( [Avg Daily Revenue per Minute], 'DailyDemand'[any_precipitation] = 0 )
+			RETURN
+			    DIVIDE ( RainDays - DryDays, DryDays )
+		formatString: 0.0%
+		displayFolder: 07 Weather Elasticity
+		lineageTag: 8cc83a7b-bfda-55fb-a5b1-cc2786e535da
+		description: Revenue-per-minute lift on wet days; separates more trips from more valuable trips.
+
+	measure 'Weather Elasticity (trips per mm)' = VAR Regression =
+			    LINESTX (
+			        FILTER ( 'DailyDemand', NOT ISBLANK ( 'DailyDemand'[avg_precipitation_mm] ) ),
+			        'DailyDemand'[trips],
+			        'DailyDemand'[avg_precipitation_mm]
+			    )
+			RETURN
+			    MAXX ( Regression, [Slope1] )
+		formatString: 0.0
+		displayFolder: 07 Weather Elasticity
+		lineageTag: f4402c58-b473-5955-8eb7-26d5c37e173c
+		description: Linear regression slope of daily trips on millimetres of precipitation: trips gained per extra millimetre of rain.
+
+	partition DailyDemand = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("daily_demand.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        date_key = type date,
+				        trips = Int64.Type,
+				        driver_pay = type number,
+				        avg_revenue_per_min = type number,
+				        avg_speed_mph = type number,
+				        avg_precipitation_mm = type number,
+				        avg_temperature_c = type number,
+				        any_precipitation = type number,
+				        is_weekend = type number
+				    ]
+				    )
+				in
+				    Typed

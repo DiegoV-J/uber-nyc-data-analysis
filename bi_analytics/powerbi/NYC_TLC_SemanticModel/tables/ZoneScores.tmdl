@@ -1,0 +1,355 @@
+table ZoneScores
+	lineageTag: b351a536-143c-5e2f-b4b9-513479e200d4
+	description: Zone-level demand, pay, deadhead and composite score.
+
+	column pu_location_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 877be2f9-258f-52a7-8b33-40216e22e376
+		summarizeBy: none
+		sourceColumn: pu_location_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone
+		dataType: string
+		lineageTag: 864c2d91-3d9a-5416-b45c-29159a194883
+		summarizeBy: none
+		sourceColumn: zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column borough
+		dataType: string
+		lineageTag: 30f74289-f5be-5354-a538-68a2ce153dd5
+		summarizeBy: none
+		sourceColumn: borough
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 15ef713d-136d-5ba7-b307-6211ce5eb172
+		summarizeBy: sum
+		sourceColumn: total_trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column driver_pay_total
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: a63c891f-cb6d-5129-a5e3-a0c4e378a673
+		summarizeBy: sum
+		sourceColumn: driver_pay_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column tips_total
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: b0d91ecb-9180-5cd2-8fb3-925c436ef137
+		summarizeBy: sum
+		sourceColumn: tips_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column base_pay_total
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: d6b674f4-8807-530c-b163-ed0dfd9a15cb
+		summarizeBy: sum
+		sourceColumn: base_pay_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_minutes_total
+		dataType: double
+		formatString: #,0
+		lineageTag: e5da53e3-ab79-5ed4-a778-db7aec99b1e6
+		summarizeBy: sum
+		sourceColumn: trip_minutes_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column trip_miles_total
+		dataType: double
+		formatString: #,0
+		lineageTag: b3319b68-075e-5dbb-ad56-274a220d97ab
+		summarizeBy: sum
+		sourceColumn: trip_miles_total
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_speed_mph
+		dataType: double
+		formatString: 0.0
+		lineageTag: e8db76c1-e415-5283-b7ab-92dea881085d
+		summarizeBy: none
+		sourceColumn: avg_speed_mph
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_revenue_per_min
+		dataType: double
+		formatString: 0.0000
+		lineageTag: b5cc9b5c-e490-5a23-8405-5f14d9188af8
+		summarizeBy: none
+		sourceColumn: avg_revenue_per_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column expected_deadhead_mins
+		dataType: double
+		formatString: 0.0
+		lineageTag: cece4070-889d-5458-a834-bc31c5c21527
+		summarizeBy: none
+		sourceColumn: expected_deadhead_mins
+
+		annotation SummarizationSetBy = Automatic
+
+	column p90_approach_mins
+		dataType: double
+		formatString: 0.0
+		lineageTag: 029e2e25-2883-5176-890b-5ba4daabc8e3
+		summarizeBy: none
+		sourceColumn: p90_approach_mins
+
+		annotation SummarizationSetBy = Automatic
+
+	column p_no_trip_within_10min
+		dataType: double
+		formatString: 0.0%
+		lineageTag: d39bfa66-ceba-563e-8f0f-106371085181
+		summarizeBy: none
+		sourceColumn: p_no_trip_within_10min
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickups_per_hour
+		dataType: double
+		formatString: 0.0
+		lineageTag: dda4147f-a5a0-5e21-8607-7ca7256d5082
+		summarizeBy: none
+		sourceColumn: pickups_per_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_tip_ratio
+		dataType: double
+		formatString: 0.0%
+		lineageTag: bca9488a-77db-5872-8881-e7870c2f87ab
+		summarizeBy: none
+		sourceColumn: avg_tip_ratio
+
+		annotation SummarizationSetBy = Automatic
+
+	column earnings_per_working_hour
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 45706d04-094a-5c9b-8782-115b93f67683
+		summarizeBy: none
+		sourceColumn: earnings_per_working_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column composite_score
+		dataType: double
+		formatString: 0.000
+		lineageTag: cfe82c92-8d13-5cad-985d-c9ae238f3505
+		summarizeBy: none
+		sourceColumn: composite_score
+
+		annotation SummarizationSetBy = Automatic
+
+	column zone_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: fb69049f-c287-57a6-b3d4-4f58841dff92
+		summarizeBy: none
+		sourceColumn: zone_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column wait_rank
+		dataType: int64
+		formatString: 0
+		lineageTag: 429088a2-0e88-5065-9300-c867b1cc7bf0
+		summarizeBy: none
+		sourceColumn: wait_rank
+
+		annotation SummarizationSetBy = Automatic
+
+	column is_nyc_zone
+		dataType: boolean
+		lineageTag: 991503c3-3ee1-5adb-a355-5c693ef35d45
+		summarizeBy: none
+		sourceColumn: is_nyc_zone
+
+		annotation SummarizationSetBy = Automatic
+
+	column eligible_for_ranking
+		dataType: boolean
+		lineageTag: 627989c0-dbed-5693-bd3d-b31c808557f5
+		summarizeBy: none
+		sourceColumn: eligible_for_ranking
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Total Trips' = SUM ( 'ZoneScores'[total_trips] )
+		formatString: #,0
+		displayFolder: 01 Demand
+		lineageTag: d81ca723-cd94-588d-bf2f-754229368384
+		description: Trips captured by the zone fact across all services.
+
+	measure 'Ranked Zones' = CALCULATE ( COUNTROWS ( 'ZoneScores' ), 'ZoneScores'[eligible_for_ranking] = TRUE )
+		formatString: #,0
+		displayFolder: 01 Demand
+		lineageTag: 9d3e04ac-6d46-5a73-a2d9-85a18690bcea
+		description: Zones that pass the TLC ranking-eligibility rule.
+
+	measure 'Total Driver Pay' = SUM ( 'ZoneScores'[driver_pay_total] )
+		formatString: $#,##0
+		displayFolder: 02 Driver Pay
+		lineageTag: 33759d44-bafa-5ab0-a00d-dded2352793b
+		description: Driver pay, net of platform commission, in USD.
+
+	measure 'Total Tips' = SUM ( 'ZoneScores'[tips_total] )
+		formatString: $#,##0
+		displayFolder: 02 Driver Pay
+		lineageTag: 55470e9c-c8e5-53e0-a2a0-17ef8b2e1db0
+		description: Tips recorded on the same trips as Total Driver Pay.
+
+	measure 'Avg Revenue per Minute' = DIVIDE (
+			    SUMX ( 'ZoneScores', 'ZoneScores'[avg_revenue_per_min] * 'ZoneScores'[total_trips] ),
+			    [Total Trips]
+			)
+		formatString: 0.0000
+		displayFolder: 03 Productivity
+		lineageTag: 5048e156-e2f5-501a-9244-6a89f19226e2
+		description: Trip-weighted average of zone revenue per minute; reconciles with the published revenue-per-minute KPI.
+
+	measure 'Avg Revenue per Mile' = DIVIDE ( [Total Driver Pay], SUM ( 'ZoneScores'[trip_miles_total] ) )
+		formatString: $#,##0.00
+		displayFolder: 03 Productivity
+		lineageTag: f3763fe1-d2b9-5c08-b6dc-33a92f011856
+		description: Driver pay per mile driven with a passenger on board.
+
+	measure 'Earnings per Working Hour' = DIVIDE (
+			    [Total Driver Pay],
+			    DIVIDE (
+			        SUM ( 'ZoneScores'[trip_minutes_total] )
+			            + SUMX (
+			                'ZoneScores',
+			                'ZoneScores'[expected_deadhead_mins] * 'ZoneScores'[total_trips]
+			            ),
+			        60
+			    )
+			)
+		formatString: $#,##0.00
+		displayFolder: 03 Productivity
+		lineageTag: fd2b0470-87a2-5959-a2f2-8e78b54ae034
+		description: Driver pay divided by productive plus measured approach hours. Approach time is a lower bound on deadhead, so this is an upper-bound estimate of true working-hour earnings; it matches the published KPI.
+
+	measure 'Avg Speed MPH' = DIVIDE (
+			    SUMX ( 'ZoneScores', 'ZoneScores'[avg_speed_mph] * 'ZoneScores'[total_trips] ),
+			    [Total Trips]
+			)
+		formatString: 0.0
+		displayFolder: 03 Productivity
+		lineageTag: 9e65bce2-d57e-5cf3-b287-e3554a2f1465
+		description: Trip-weighted average of zone speed; reconciles with the published average-speed KPI.
+
+	measure 'Avg Trip Duration (min)' = DIVIDE ( SUM ( 'ZoneScores'[trip_minutes_total] ), [Total Trips] )
+		formatString: 0.0
+		displayFolder: 03 Productivity
+		lineageTag: e3965b01-949f-5ada-adbc-32b15e57637c
+		description: Average trip duration in minutes across the selected zones.
+
+	measure 'Avg Tip Ratio' = DIVIDE (
+			    SUMX ( 'ZoneScores', 'ZoneScores'[avg_tip_ratio] * 'ZoneScores'[total_trips] ),
+			    [Total Trips]
+			)
+		formatString: 0.0%
+		displayFolder: 02 Driver Pay
+		lineageTag: c9a43359-c70b-5aeb-9aff-f8a90fb80be1
+		description: Trip-weighted average of the zone tip ratio. The citywide published ratio (tips / base fare) lives in the KPI table.
+
+	measure 'Zone Revenue Rank' = RANKX ( ALL ( 'ZoneScores'[zone] ), [Total Driver Pay], , DESC, DENSE )
+		formatString: #,0
+		displayFolder: 04 Pareto
+		lineageTag: 4015346f-0e3e-55b6-9791-39d37180f7bf
+		description: Dense rank of zones by driver pay, recomputed per filter.
+
+	measure 'Cumulative Zone Revenue Share' = VAR CurrentRank = [Zone Revenue Rank]
+			VAR TotalRevenue = CALCULATE ( [Total Driver Pay], ALL ( 'ZoneScores'[zone] ) )
+			VAR CumulativeRevenue =
+			    SUMX (
+			        FILTER (
+			            ALL ( 'ZoneScores'[zone] ),
+			            [Zone Revenue Rank] <= CurrentRank
+			        ),
+			        [Total Driver Pay]
+			    )
+			RETURN
+			    DIVIDE ( CumulativeRevenue, TotalRevenue )
+		formatString: 0.0%
+		displayFolder: 04 Pareto
+		lineageTag: 5a2ec89e-233c-5cc1-84b9-3eaf9658f152
+		description: Running share of driver pay from the top zone down to the current one; the Pareto curve in a single measure.
+
+	measure 'Zones for 80% of Revenue' = COUNTROWS (
+			    FILTER (
+			        ALL ( 'ZoneScores'[zone] ),
+			        [Cumulative Zone Revenue Share] <= 0.8
+			    )
+			)
+			+ 1
+		formatString: #,0
+		displayFolder: 04 Pareto
+		lineageTag: a334c850-f4fd-5814-bdfd-43cb1626c0a6
+		description: How many zones are needed to reach 80% of driver pay.  The trailing +1 counts the zone that crosses the threshold.
+
+	measure 'Pareto 80/20 Flag' = IF (
+			    [Cumulative Zone Revenue Share] <= 0.8,
+			    "Top 80% of revenue",
+			    "Long tail"
+			)
+		displayFolder: 04 Pareto
+		lineageTag: 1683f9c2-32a2-549b-b2d5-b4b9241e9a2a
+		description: Labels each zone as part of the revenue core or the long tail.
+
+	partition ZoneScores = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("zone_scores.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        pu_location_id = Int64.Type,
+				        zone = type text,
+				        borough = type text,
+				        total_trips = Int64.Type,
+				        driver_pay_total = type number,
+				        tips_total = type number,
+				        base_pay_total = type number,
+				        trip_minutes_total = type number,
+				        trip_miles_total = type number,
+				        avg_speed_mph = type number,
+				        avg_revenue_per_min = type number,
+				        expected_deadhead_mins = type number,
+				        p90_approach_mins = type number,
+				        p_no_trip_within_10min = type number,
+				        pickups_per_hour = type number,
+				        avg_tip_ratio = type number,
+				        earnings_per_working_hour = type number,
+				        composite_score = type number,
+				        zone_rank = Int64.Type,
+				        wait_rank = Int64.Type,
+				        is_nyc_zone = type logical,
+				        eligible_for_ranking = type logical
+				    ]
+				    )
+				in
+				    Typed

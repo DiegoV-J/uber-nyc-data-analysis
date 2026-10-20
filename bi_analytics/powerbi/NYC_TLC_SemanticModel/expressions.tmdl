@@ -1,0 +1,56 @@
+expression DataRoot = "C:\Users\diego\Downloads\analisis proyect\data" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: a1a85317-6737-5e64-aaac-bd3308049465
+
+expression MartRoot = DataRoot & "\processed\marts"
+	lineageTag: 0ec1eb01-5902-5973-8160-7cfaeac761b8
+
+expression WarehousePath = DataRoot & "\warehouse\nyc_tlc_dw.duckdb"
+	lineageTag: d900974d-a55b-577d-8860-ee4ba3cd2d85
+
+expression fnGetMart = (fileName as text) as table =>
+		let
+			fullPath = MartRoot & "\" & fileName,
+			extension = Text.Lower(
+				Text.AfterDelimiter(fileName, ".", {0, RelativePosition.FromEnd})
+			),
+			raw = if extension = "csv" then
+				Csv.Document(
+					File.Contents(fullPath),
+					[Delimiter = ",", Encoding = 65001, QuoteStyle = QuoteStyle.Csv]
+				)
+			else if extension = "parquet" then
+				Parquet.Contents(File.Contents(fullPath))
+			else
+				error Error.Record(
+					"UnsupportedMartFormat",
+					"Only .csv and .parquet marts are supported",
+					fileName
+				),
+			promoted = Table.PromoteHeaders(raw, [PromoteAllScalars = true])
+		in
+			promoted
+	lineageTag: f9081037-ee91-5b1b-83b9-49ed251ee7c2
+
+expression fnApplySchema = (source as table, schema as record) as table =>
+		let
+			pairs = List.Transform(
+				Record.FieldNames(schema),
+				each {_, Record.Field(schema, _)}
+			),
+			known = List.Select(
+				pairs,
+				each List.Contains(Table.ColumnNames(source), _{0})
+			),
+			typed = Table.TransformColumnTypes(source, known, "en-US")
+		in
+			typed
+	lineageTag: 9c4b9e1b-5735-5130-9b10-70dc61545945
+
+expression fnDuckDbQuery = (sql as text) as table =>
+		let
+			connectionString = "Driver={DuckDB Driver};Database=" & WarehousePath & ";",
+			result = Odbc.Query(connectionString, sql)
+		in
+			result
+	lineageTag: ac2a871c-0283-5d06-8689-257f1a90e855
+
