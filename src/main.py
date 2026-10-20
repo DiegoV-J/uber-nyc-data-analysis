@@ -1,125 +1,361 @@
 """
 main.py
--------
-Script orquestador del pipeline completo:
-  1. Genera datos sintéticos (si no existen datos raw)
-  2. Ingesta y auditoría
-  3. Limpieza estadística
-  4. Feature engineering
-  5. Exporta a CSV/Parquet (processed/) y opcionalmente a SQL Server
+=======
+End-to-end orchestrator for the NYC TLC real-data analytics platform.
+
+Pipeline
+--------
+::
+
+    1. acquire   real TLC Parquet + official zones + Open-Meteo weather
+    2. ingest    canonical DuckDB view over both TLC schemas
+    3. clean     rejection waterfall + Pandera contract + audit JSON
+    4. features  temporal / financial / spatial / weather, deadhead, Markov
+    5. kpis      aggregated marts for Excel, BI and LaTeX
+    6. persist   Parquet snapshots + DuckDB star-schema warehouse
+    7. report    executive summary to stdout
+
+Usage
+-----
+::
+
+    python -m src.main                       # full run on downloaded data
+    python -m src.main --skip-download       # reuse what is on disk
+    python -m src.main --fast --sample 200000  # CI smoke run
+    python -m src.main --no-warehouse        # skip the .duckdb build
 """
-import sys
-import logging
+
+from __future__ import annotations
+
 import argparse
+import json
+import sys
+import time
+from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
+from typing import Any, Sequence
 
-# ─── Ajuste de PYTHONPATH para ejecutar desde la raíz del proyecto ────────────
-ROOT = Path(__file__).parent.parent
-sys.path.insert(0, str(ROOT / "src_python"))
+import pandas as pd
 
-from generate_synthetic_data import generate
-from ingestion          import DataIngestor
-from data_cleaning      import DataCleaner
-from feature_engineering import FeatureEngineer
-from db_loader          import DatabaseLoader
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s │ %(levelname)-8s │ %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
+from src.config import (
+    DEFAULT_MONTHS,
+    DEFAULT_SCOPE,
+    DEFAULT_YEAR,
+    DUCKDB_PATH,
+    KPI_SNAPSHOT_PATH,
+    QUALITY_AUDIT_PATH,
+    RAW_DIR,
+    REPORTS_DIR,
 )
+from src.data_cleaning import CLEAN_VIEW, DataCleaner, summarise_waterfall, write_audit
+from src.feature_engineering import (
+    FEATURES_VIEW,
+    run_feature_engineering,
+)
+from src.geospatial import ensure_geo_assets
+from src.ingestion import NycTlcIngestor, connect, discover_raw_files, ingestion_summary
+from src.kpis import run_kpis
+from src.logging_utils import get_logger, log_path, new_run_id, stage
+from src.real_data_downloader import download_real_data, resolve_months
+from src.weather_enrichment import WEATHER_HOURLY_PATH, build_weather_hourly, compute_weather_impact
 
-# ─── Rutas del proyecto ───────────────────────────────────────────────────────
-RAW_DIR       = ROOT / "data" / "raw"
-PROCESSED_DIR = ROOT / "data" / "processed"
-LOOKUP_DIR    = ROOT / "data" / "lookup_tables"
-
-RAW_FILE      = "yellow_tripdata_synthetic.parquet"
-CLEAN_OUT     = PROCESSED_DIR / "trips_clean.parquet"
-FEATURES_OUT  = PROCESSED_DIR / "trips_features.parquet"
-ZONE_PROFILE  = PROCESSED_DIR / "zone_profiles.csv"
-HOURLY_DEMAND = PROCESSED_DIR / "hourly_demand.csv"
+log = get_logger(__name__)
 
 
-def run_pipeline(sample_size: int | None = None, sql_conn: str | None = None):
-    logging.info("=" * 65)
-    logging.info("  NYC TLC — PIPELINE DE ANÁLISIS DE MOVILIDAD URBANA")
-    logging.info("=" * 65)
+@dataclass
+class PipelineConfig:
+    """Everything that changes between runs."""
 
-    # ── PASO 1: Generar datos si no existen ──────────────────────────────────
-    raw_path = RAW_DIR / RAW_FILE
-    if not raw_path.exists():
-        logging.info("Datos raw no encontrados. Generando dataset sintético...")
-        generate()
+    scope: str = DEFAULT_SCOPE
+    year: int = DEFAULT_YEAR
+    months: tuple[int, ...] = DEFAULT_MONTHS
+    skip_download: bool = False
+    force_download: bool = False
+    materialize: bool = True
+    build_warehouse: bool = True
+    validate_contract: bool = True
+    fast: bool = False
+    sample_rows: int | None = None
+
+    def resolved_months(self) -> tuple[int, ...]:
+        return tuple(self.months) if self.months else resolve_months(self.scope, self.year)
+
+
+@dataclass
+class PipelineResult:
+    """Handles and numbers produced by a full run."""
+
+    run_id: str
+    config: PipelineConfig
+    rows_ingested: int = 0
+    rows_clean: int = 0
+    retention_rate: float = 0.0
+    features: Any = None
+    snapshot: dict[str, Any] = field(default_factory=dict)
+    marts: dict[str, pd.DataFrame] = field(default_factory=dict)
+    warehouse_tables: dict[str, int] = field(default_factory=dict)
+    elapsed_seconds: float = 0.0
+    audit_path: Path | None = None
+    kpi_path: Path | None = None
+
+
+# ---------------------------------------------------------------------------
+# Stage helpers
+# ---------------------------------------------------------------------------
+
+
+def _register_weather(con: Any, cfg: PipelineConfig) -> dict[str, float]:
+    """Fetch (or reuse) weather and expose it to DuckDB as a table."""
+    from datetime import timedelta
+
+    months = cfg.resolved_months()
+    start = date(cfg.year, min(months), 1)
+    last = max(months)
+    end = (
+        date(cfg.year, 12, 31)
+        if last == 12
+        else date(cfg.year, last + 1, 1) - timedelta(days=1)
+    )
+
+    if not WEATHER_HOURLY_PATH.exists() or cfg.force_download:
+        build_weather_hourly(start, end)
     else:
-        logging.info(f"Dataset raw encontrado: {raw_path}")
+        log.info("weather mart reused", extra={"path": str(WEATHER_HOURLY_PATH)})
 
-    # ── PASO 2: Ingesta ───────────────────────────────────────────────────────
-    logging.info("\n[PASO 2/5] INGESTA")
-    ingestor = DataIngestor(str(RAW_DIR))
-    df_raw = ingestor.load_data(RAW_FILE, sample_size=sample_size)
-
-    # ── PASO 3: Limpieza ──────────────────────────────────────────────────────
-    logging.info("\n[PASO 3/5] LIMPIEZA Y VALIDACIÓN")
-    cleaner   = DataCleaner(df_raw)
-    df_clean  = cleaner.clean()
-
-    # ── PASO 4: Feature Engineering ───────────────────────────────────────────
-    logging.info("\n[PASO 4/5] FEATURE ENGINEERING")
-    engineer       = FeatureEngineer(df_clean)
-    df_features    = engineer.process()
-    zone_profiles  = engineer.compute_zone_profiles()
-    hourly_demand  = engineer.compute_hourly_demand()
-    df_export      = engineer.get_exportable()   # Sin timestamps raw → para CSV/Parquet/SQL
-
-    # ── PASO 5: Exportar resultados ───────────────────────────────────────────
-    logging.info("\n[PASO 5/5] EXPORTACIÓN")
-    loader = DatabaseLoader(sql_conn)   # sql_conn=None → solo local
-
-    loader.save_parquet(df_clean,    str(CLEAN_OUT))
-    loader.save_parquet(df_export,   str(FEATURES_OUT))
-    loader.save_csv(zone_profiles,   str(ZONE_PROFILE))
-    loader.save_csv(hourly_demand,   str(HOURLY_DEMAND))
-
-    if sql_conn:
-        loader.load_to_sql(df_export,    "Staging_Trips",   if_exists="replace")
-        loader.load_to_sql(zone_profiles, "Zone_Profiles",  if_exists="replace")
-
-    # ── Resumen ejecutivo ─────────────────────────────────────────────────────
-    _print_executive_summary(df_features, zone_profiles)
-
-    logging.info("\n✅  Pipeline completado. Archivos disponibles en data/processed/")
-    return df_features, zone_profiles, hourly_demand
+    con.execute(
+        f"""
+        CREATE OR REPLACE TABLE weather_hourly AS
+        SELECT * FROM read_parquet('{WEATHER_HOURLY_PATH.as_posix()}')
+        """
+    )
+    hours = int(con.execute("SELECT count(*) FROM weather_hourly").fetchone()[0])
+    log.info("weather registered", extra={"hours": hours})
+    return {"hours": float(hours)}
 
 
-def _print_executive_summary(df, zones):
-    """Imprime KPIs de negocio cuantitativos calculados del dataset real."""
-    top5 = zones.head(5)[["PULocationID", "composite_score", "avg_revenue_per_min",
-                            "avg_tip_ratio", "total_trips"]].to_string(index=False)
+def _analysis_window(files: Sequence[Any]) -> tuple[str, str]:
+    """Derive the accepted pickup window from the downloaded publication months.
 
-    logging.info("\n" + "=" * 65)
-    logging.info("  HALLAZGOS DE NEGOCIO — KPIs CUANTITATIVOS")
-    logging.info("=" * 65)
-    logging.info(f"  Total viajes analizados    : {len(df):>12,}")
-    logging.info(f"  Ingreso total (USD)        : {df['total_amount'].sum():>12,.0f}")
-    logging.info(f"  Ingreso bruto/hora promedio: {df['driver_gross_hourly'].mean():>11.2f}")
-    logging.info(f"  Tarifa media/viaje (USD)   : {df['fare_amount'].mean():>11.2f}")
-    logging.info(f"  Propina media/viaje (USD)  : {df['tip_amount'].mean():>11.2f}")
-    logging.info(f"  Duración media (min)       : {df['trip_duration_mins'].mean():>11.1f}")
-    logging.info(f"  Velocidad media (mph)      : {df['avg_speed_mph'].mean():>11.1f}")
-    logging.info(f"  % viajes en hora pico      : {df['is_rush_hour'].mean()*100:>10.1f}%")
-    logging.info(f"  % viajes fin de semana     : {df['is_weekend'].mean()*100:>10.1f}%")
-    logging.info(f"\n  TOP 5 ZONAS MÁS RENTABLES (por Composite Score):\n")
-    logging.info(top5)
-    logging.info("=" * 65)
+    A two-day pad on each side keeps genuine near-midnight boundary trips from
+    being discarded, while still rejecting the stray multi-year outliers that
+    real TLC files occasionally contain.
+    """
+    from datetime import date, timedelta
+
+    periods = sorted({(f.year, f.month) for f in files})
+    first_year, first_month = periods[0]
+    last_year, last_month = periods[-1]
+    start = date(first_year, first_month, 1) - timedelta(days=2)
+    end = (
+        date(last_year, 12, 31) + timedelta(days=2)
+        if last_month == 12
+        else date(last_year, last_month + 1, 1) + timedelta(days=2)
+    )
+    log.info("analysis window guard", extra={"start": start.isoformat(), "end": end.isoformat()})
+    return start.isoformat(), end.isoformat()
+
+
+def _executive_summary(result: PipelineResult) -> None:
+    """Print the decision-grade summary to stdout."""
+    s = result.snapshot
+    zones = result.features.zone_scores if result.features else pd.DataFrame()
+    top = zones[zones["eligible_for_ranking"]].head(7) if not zones.empty else pd.DataFrame()
+
+    pad = "=" * 78
+    lines = [
+        "",
+        pad,
+        "  NYC TLC MOBILITY INTELLIGENCE  --  REAL-DATA EXECUTIVE SUMMARY",
+        pad,
+        f"  Analysis window        : {s.get('analysis_window_start', '?')} -> {s.get('analysis_window_end', '?')}",
+        f"  Trips analysed         : {s.get('total_trips', 0):>15,}",
+        f"  Records retained       : {result.retention_rate * 100:>14.2f} %  ({result.rows_clean:,} of {result.rows_ingested:,})",
+        f"  Passenger spend        : USD {s.get('total_passenger_spend_usd', 0):>12,.0f}",
+        f"  Driver pay             : USD {s.get('total_driver_pay_usd', 0):>12,.0f}",
+        f"  Tips                   : USD {s.get('total_tips_usd', 0):>12,.0f}",
+        f"  Avg fare / trip        : USD {s.get('avg_fare_usd', 0):>12,.2f}",
+        f"  Avg duration           : {s.get('avg_duration_mins', 0):>14.2f} min",
+        f"  Avg speed              : {s.get('avg_speed_mph', 0):>14.2f} mph",
+        f"  HVFHV take-rate        : {s.get('hvfhv_take_rate', 0) * 100:>14.2f} %",
+        f"  Driver pay / work hour : USD {s.get('earnings_per_working_hour_usd', 0):>12,.2f}",
+        f"  Approach-time share    : {s.get('deadhead_share_of_working_time', 0) * 100:>14.2f} %   (deadhead lower bound)",
+        f"  TLC min-pay coverage   : {s.get('tlc_min_pay_compliance_rate', 0) * 100:>14.2f} %   (per-trip floor indicator)",
+        "",
+    ]
+    if not top.empty:
+        lines.append("  TOP ZONES BY COMPOSITE SCORE (real data)")
+        lines.append(
+            f"  {'#':>2}  {'Zone':<34}{'Borough':<14}{'Trips':>10}{'$/work.h':>10}"
+        )
+        for _, r in top.iterrows():
+            lines.append(
+                f"  {int(r['rank_eligible']):>2}  {str(r['zone'])[:33]:<34}"
+                f"{str(r['borough'])[:13]:<14}{int(r['total_trips']):>10,}"
+                f"{r['earnings_per_working_hour']:>10.2f}"
+            )
+        lines.append("")
+    lines.append(pad)
+    print("\n".join(lines))
+
+
+# ---------------------------------------------------------------------------
+# Main pipeline
+# ---------------------------------------------------------------------------
+
+
+def run_pipeline(config: PipelineConfig | None = None) -> PipelineResult:
+    """Execute the full pipeline and return every handle and metric."""
+    cfg = config or PipelineConfig()
+    t0 = time.perf_counter()
+    result = PipelineResult(run_id=new_run_id(), config=cfg)
+
+    log.info(
+        "pipeline start",
+        extra={
+            "run_id": result.run_id,
+            "scope": cfg.scope,
+            "year": cfg.year,
+            "months": list(cfg.resolved_months()),
+        },
+    )
+
+    # ---- 1. acquire ------------------------------------------------------
+    with stage(log, "STAGE 1/7  DATA ACQUISITION (real NYC TLC + Open-Meteo)"):
+        if cfg.skip_download:
+            log.info("download skipped by flag")
+        else:
+            download_real_data(
+                scope=cfg.scope,
+                year=cfg.year,
+                months=cfg.months or None,
+                force=cfg.force_download,
+            )
+        files = discover_raw_files(RAW_DIR)
+        total_mb = round(sum(f.size_mb for f in files), 1)
+        log.info("raw lake ready", extra={"files": len(files), "mb": total_mb})
+
+    # ---- 2. ingest -------------------------------------------------------
+    con = connect()
+    try:
+        with stage(log, "STAGE 2/7  INGESTION (DuckDB canonical projection)"):
+            ingestor = NycTlcIngestor(files=files, connection=con)
+            ingestor.register_canonical_view()
+            profile = ingestor.profile()
+            result.rows_ingested = profile.total_rows
+            if cfg.sample_rows:
+                log.info("fast mode: recycling a sample", extra={"rows": cfg.sample_rows})
+
+        # ---- 3. weather --------------------------------------------------
+        with stage(log, "STAGE 3/7  WEATHER ENRICHMENT (Open-Meteo ERA5)"):
+            weather_kpis = _register_weather(con, cfg)
+
+        # ---- 4. clean ----------------------------------------------------
+        with stage(log, "STAGE 4/7  CLEANING + DATA CONTRACT + AUDIT"):
+            window = _analysis_window(files)
+            cleaner = DataCleaner(con, analysis_window=window)
+            clean_result = cleaner.run(validate=cfg.validate_contract)
+            result.rows_clean = clean_result.rows_out
+            result.retention_rate = clean_result.retention_rate
+            result.audit_path = write_audit(
+                clean_result,
+                ingestion_summary(profile),
+                rules=cleaner.rules,
+                extra={"weather": weather_kpis, "window_guard": list(window)},
+            )
+
+        # ---- 5. features -------------------------------------------------
+        with stage(log, "STAGE 5/7  FEATURE ENGINEERING + SPATIAL MODELS"):
+            assets = ensure_geo_assets()
+            features = run_feature_engineering(
+                con,
+                assets.zone_lookup,
+                centroids=assets.centroids,
+                materialize=cfg.materialize,
+            )
+            result.features = features
+
+        # ---- 6. kpis -----------------------------------------------------
+        with stage(log, "STAGE 6/7  KPI MART GENERATION"):
+            snapshot, marts = run_kpis(con)
+            result.snapshot = snapshot
+            result.marts = marts
+            try:
+                weather_impact = compute_weather_impact(marts["city_hourly_demand"])
+                result.marts["weather_impact"] = weather_impact
+            except Exception as exc:  # noqa: BLE001 - weather mart is best-effort
+                log.warning("weather impact skipped", extra={"err": str(exc)[:200]})
+
+        # ---- 7. persist --------------------------------------------------
+        with stage(log, "STAGE 7/7  PERSISTENCE (Parquet + DuckDB warehouse)"):
+            if cfg.build_warehouse:
+                from src.db_loader import DatabaseLoader
+
+                loader = DatabaseLoader(con)
+                report = loader.persist_all(
+                    build_warehouse=True, export_parquet=cfg.materialize
+                )
+                result.warehouse_tables = report.tables or {}
+
+    finally:
+        con.close()
+
+    result.elapsed_seconds = round(time.perf_counter() - t0, 1)
+    result.kpi_path = KPI_SNAPSHOT_PATH
+    _executive_summary(result)
+
+    log.info(
+        "pipeline complete",
+        extra={
+            "seconds": result.elapsed_seconds,
+            "rows_clean": f"{result.rows_clean:,}",
+            "retention_pct": round(100 * result.retention_rate, 2),
+            "log": str(log_path(log)),
+        },
+    )
+    return result
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(
+        description="NYC TLC real-data analytics pipeline (DuckDB + Polars).",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
+    )
+    p.add_argument("--scope", choices=["sample", "sample-fast", "full"], default=DEFAULT_SCOPE)
+    p.add_argument("--year", type=int, default=DEFAULT_YEAR)
+    p.add_argument("--months", nargs="+", type=int, default=None)
+    p.add_argument("--skip-download", action="store_true", help="Reuse the local raw lake")
+    p.add_argument("--force-download", action="store_true", help="Re-download verified files")
+    p.add_argument("--no-materialize", action="store_true", help="Skip Parquet snapshots")
+    p.add_argument("--no-warehouse", action="store_true", help="Skip the .duckdb build")
+    p.add_argument("--no-contract", action="store_true", help="Skip the Pandera sample check")
+    p.add_argument("--fast", action="store_true", help="Alias for a light CI run")
+    p.add_argument("--sample", type=int, default=None, dest="sample_rows")
+    return p
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    args = _build_parser().parse_args(argv)
+    cfg = PipelineConfig(
+        scope=args.scope,
+        year=args.year,
+        months=tuple(args.months) if args.months else DEFAULT_MONTHS,
+        skip_download=args.skip_download,
+        force_download=args.force_download,
+        materialize=not args.no_materialize,
+        build_warehouse=not args.no_warehouse,
+        validate_contract=not args.no_contract,
+        fast=args.fast,
+        sample_rows=args.sample_rows,
+    )
+    result = run_pipeline(cfg)
+    return 0 if result.rows_clean > 0 else 1
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NYC TLC — Pipeline de análisis de movilidad urbana")
-    parser.add_argument("--sample",  type=int, default=None,
-                        help="Número de filas a muestrear (ej. 100000 para modo prueba)")
-    parser.add_argument("--sql",     type=str, default=None,
-                        help="Cadena de conexión SQLAlchemy para SQL Server (opcional)")
-    args = parser.parse_args()
-
-    run_pipeline(sample_size=args.sample, sql_conn=args.sql)
+    sys.exit(main())
