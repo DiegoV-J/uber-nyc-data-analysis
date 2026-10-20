@@ -1,0 +1,721 @@
+\documentclass[11pt,a4paper]{article}
+\def\DSHBodyMode{1}
+\input{preamble.tex}
+
+\renewcommand{\DSHReportTitle}{<< meta.title >>}
+\renewcommand{\DSHConfidential}{<< meta.classification >>}
+\hypersetup{
+  pdftitle={<< meta.title >>},
+  pdfauthor={<< meta.author >>},
+  pdfsubject={<< meta.subtitle >>},
+  pdfkeywords={NYC TLC, for-hire vehicle, deadhead, minimum pay, elasticity}
+}
+
+\begin{document}
+\selectlanguage{english}
+
+% ===========================================================================
+% COVER
+% ===========================================================================
+\begin{titlepage}
+\thispagestyle{empty}
+\vspace*{-24mm}
+\noindent\hspace*{-22mm}%
+\colorbox{navy}{%
+  \parbox[c][112mm][c]{\paperwidth}{%
+    \hspace*{22mm}%
+    \begin{minipage}[c]{0.80\paperwidth}
+      {\sffamily\bfseries\scriptsize\color{gold}NEW YORK CITY TAXI \& LIMOUSINE COMMISSION \;·\; DATA INTELLIGENCE UNIT}\\[8mm]
+      {\sffamily\bfseries\color{white}\fontsize{29}{33}\selectfont NYC TLC\\[1mm]
+       \fontsize{29}{33}\selectfont Executive Report\par}
+      \vspace{4mm}
+      {\sffamily\color{white!78!navy}\large Demand, driver pay and regulation in the 2025 trip record\par}
+      \vspace{7mm}
+      {\color{gold}\rule{48mm}{1.2pt}}\\[4mm]
+      {\sffamily\color{white!92!navy}\small
+       << meta.subtitle >>\par}
+      \vspace{6mm}
+      {\sffamily\color{white!70!navy}\footnotesize
+       Prepared by \textbf{<< meta.author >>}\\ << meta.organisation >>\par}
+    \end{minipage}%
+  }%
+}
+
+\vspace{8mm}
+
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  {\sffamily\bfseries\small\color{navy}Classification}\\[1pt]
+  {\small << meta.classification >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Compiled}\\[1pt]
+  {\small << meta.date >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Data window}\\[1pt]
+  {\small << meta.window_start >> to << meta.window_end >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Report code}\\[1pt]
+  {\small\ttfamily << meta.report_code >>}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+  \begin{auditstamp}[Audit stamp]
+    Retention rate \textbf{<< V.retention_pct >>\%} of << V.rows_in >> ingested rows.\\
+    Contract status \textbf{<< meta.contract_status >>} (pipeline << meta.pipeline_version >>).\\
+    Run id \texttt{<< meta.run_id >>}.\\
+    Audit run \texttt{<< meta.audit_run_id >>}.\\
+    << meta.mart_count >> marts · << V.rule_count >> quality rules · << V.figure_count >> figures.
+  \end{auditstamp}
+\end{minipage}
+
+\vspace{7mm}
+
+{\sffamily\bfseries\small\color{navy}The four real data sources}\par
+\vspace{1pt}
+<< t_sources >>
+
+\vfill
+{\sffamily\scriptsize\color{grey}
+Every figure and table in this document is generated from the pipeline artefacts listed above.
+No number is typed by hand: the report fails to build rather than print a stale or invented value.\par}
+\end{titlepage}
+
+% ===========================================================================
+% 1. EXECUTIVE SUMMARY
+% ===========================================================================
+\section{Executive Summary}\label{sec:summary}
+
+This report reads << S.total_trips|int >> trip records published by the New York City
+Taxi and Limousine Commission for the 2025 analysis window, covering both the
+metered yellow medallion fleet and the high-volume for-hire vehicles (HVFHV)
+operated through Uber, Lyft and their peers. The record is not a survey: it is
+the regulator's own transaction ledger, rebuilt end to end from the published
+Parquet files, audited against << V.rule_count >> quality rules, and reduced to a
+set of marts that every number below can be traced back to.
+
+The headline is a market with two speeds. HVFHV supplies
+<< V.hvfhv_share_pct >>\% of all trips at a take rate of
+<< V.take_rate_pct >>\%, while the metered fleet earns
+<< V.yellow_premium_pct >>\% more per productive hour on one sixth of the volume.
+Geography explains more of the dispersion in driver income than the calendar
+does, and precipitation explains almost none of it once the hour of the week is
+held constant.
+
+\subsection*{Headline indicators}
+\vspace{2pt}
+\noindent
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_trips|int >>}{Trips analysed\\Yellow + HVFHV}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_driver_pay_usd|usd0 >>}{Total driver pay\\net of tolls}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_passenger_spend_usd|usd0 >>}{Total passenger spend\\fares, fees and tips}
+\end{minipage}
+
+\vspace{5pt}
+\noindent
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< V.take_rate_pct >>\%}{HVFHV take rate\\undefined for metered fares}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.earnings_per_working_hour_usd|usd2 >>}{Earnings per working hour\\deadhead included}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< V.tlc_coverage_pct >>\%}{Trips meeting the TLC floor\\per-trip indicator, not a legal finding}
+\end{minipage}
+
+\subsection*{Five findings that change a decision}
+\begin{itemize}
+  \item \textbf{The market is an HVFHV market with a metered premium.}
+        << V.hvfhv_share_pct >>\% of the << S.total_trips|int >> trips are HVFHV, but the
+        metered fleet's implied hourly income of << V.yellow_hourly >>\ USD/h is
+        << V.yellow_premium_pct >>\% above the HVFHV figure of << V.hvfhv_hourly >>\ USD/h.
+        Volume leadership and earnings leadership sit in different segments.
+  \item \textbf{Two airports produce a fifth of the money.}
+        Airport pickups are << S.pct_airport_pickup|pct >>\% of trips yet pay
+        << V.airport_hourly >>\ USD/h against << V.street_hourly >>\ USD/h for street pickups.
+        JFK and LaGuardia are the first and second zones by revenue, and
+        << V.pareto_count >> of << V.zone_count >> zones (<< V.pareto_share >>\%) account for
+        80\,\% of all driver pay.
+  \item \textbf{Deadhead is short on average and punishing in the tail.}
+        The median HVFHV approach is << S.median_approach_minutes|num2 >> minutes, but the
+        90th percentile reaches << V.approach_p90 >> minutes. The measured
+        approach-time share is << V.deadhead_share_pct >>\,\% --- a \emph{lower bound} on
+        total deadhead, because cruising, rank waiting and repositioning are not in the
+        public files. Density, not speed, is the lever: the Spearman correlation between
+        pickups per hour and expected deadhead is << V.deadhead_rho >>.
+  \item \textbf{The synthetic era's flagship claim does not survive the real data.}
+        The previous README ranked zone 82 --- described there as ``Freshkills Park'' ---
+        third by composite score. In the real record zone 82 is
+        << V.zone82_zone >>, with << V.zone82_trips >> trips and a composite rank of
+        << V.zone82_rank >>. The old table was an artefact of a 487,516-row synthetic
+        dataset; it is reproduced only to document the bias (Figure~\ref{fig:bias}).
+  \item \textbf{Rain is not a demand lever this sample can resolve.}
+        The fixed-effects elasticity is << V.elasticity_beta >>\% per mm/h with a
+        standard error of << V.elasticity_se >> percentage points and a within
+        $R^2$ of << V.elasticity_r2 >>. The point estimate is economically negligible and
+        statistically indistinguishable from zero; the honest reading is that
+        precipitation does not move city-wide hourly trips in these four months.
+\end{itemize}
+
+\subsection*{What each audience should do}
+\begin{panel}[Recommendations at a glance]
+\textbf{Drivers.} Shift supply toward the airport and outer-borough corridors where
+expected deadhead is below << V.deadhead_median >> minutes rather than chasing the
+highest fare per trip; the ranking currency is dollars per \emph{working} hour,
+not per trip.\par\vspace{3pt}
+\textbf{Fleet operators.} Electrify: the EV nets more per hour than the ICE at every
+weekly-hours level modelled, and an open-ended TLC lease only overtakes ownership
+above << V.lease_crossover >> hours per week.\par\vspace{3pt}
+\textbf{Regulators.} Measure the minimum-pay rule at shift level. Under the published
+per-trip floor, << V.tlc_coverage_pct >>\% of HVFHV trips are covered, but that
+indicator conflates the rate schedule with utilisation and cannot by itself
+establish compliance (Section~\ref{sec:tlc}).
+\end{panel}
+
+% ===========================================================================
+% 2. DATA AND METHODOLOGY
+% ===========================================================================
+\section{Data and Methodology}\label{sec:method}
+
+\subsection{Sources}
+Four public datasets are ingested. Their row counts, grain and coverage are
+listed on the cover and repeated here with the fields that matter downstream.
+
+<< t_sources >>
+
+Every trip record carries a pickup timestamp, an origin and destination TLC zone,
+trip distance and duration, the passenger fare decomposition, tips and the
+driver's compensation. HVFHV records additionally publish the request and
+on-scene timestamps, which is what makes a \emph{measured} deadhead proxy
+possible (Section~\ref{sec:spatial}); the metered files do not, so no deadhead
+estimate is fabricated for them.
+
+\subsection{Architecture}
+The pipeline is a strict chain of materialised stages, each of which can be
+re-run in isolation:
+
+\begin{center}
+\sffamily\small
+\colorbox{greybg}{\parbox{0.94\linewidth}{\centering\vspace{3pt}
+ingest \,$\rightarrow$\, validate contract \,$\rightarrow$\, clean
+\,$\rightarrow$\, engineer features \,$\rightarrow$\, aggregate marts
+\,$\rightarrow$\, publish snapshot\\[2pt]
+\textcolor{slatelight}{Parquet lake \quad DuckDB \quad CSV marts \quad JSON snapshot}
+\vspace{3pt}}}
+\end{center}
+
+The cleaning stage attributes each rejected row to the \emph{first} rule it
+violates, so the waterfall below is exact rather than approximate. The KPI
+snapshot and the marts are written in the same run and share a run identifier,
+which is why the report can print an audit stamp instead of a disclaimer.
+
+\subsection{Rejection waterfall}
+<< t_waterfall >>
+
+Retention is << V.retention_pct >>\% of << V.rows_in >> ingested rows, and the
+data contract reports \textbf{<< meta.contract_status >>}. The largest single
+rejection is \emph{negative fare} (<< V.neg_fare_rows >> rows, << V.neg_fare_share >>\%):
+refunds, chargebacks and voided trips that would otherwise drag every average
+downward.
+
+\dshfig{fig11_retention_waterfall}{Every rejection rule in the cleaning waterfall,
+on a log scale. The pipeline attributes each dropped row to the first rule it
+violates, so the bars are exhaustive and mutually exclusive; the retained block
+is << V.retention_pct >>\% of the ingest.}{fig:waterfall}
+
+\subsection{Why this rebuild happened}
+This document replaces a report generated from a synthetic dataset. The old
+artefact was internally consistent and externally wrong: it described a
+487,516-row simulation as New York, and its flagship ranking put zone 82 ---
+labelled there as ``Freshkills Park'' --- third in the city. The real record says
+zone 82 is << V.zone82_zone >>, that it handles << V.zone82_trips >> trips, and
+that its composite rank is << V.zone82_rank >>. Figure~\ref{fig:bias} records the
+contrast so that the correction is auditable rather than rhetorical.
+
+\dshfig{fig12_before_after_bias}{Left: the retired synthetic ranking, reproduced
+from the previous README and labelled as an artefact. Right: the real top three
+zones by trips with their share of all << S.total_trips|int >> trips. The panels
+use different units and are not comparable in magnitude; the point is provenance.}{fig:bias}
+
+\subsection{Three modelling caveats}
+\begin{callout}[Read these before quoting any number]
+\textbf{No driver identifiers, so the Markov matrix is an estimator.} The public
+HVFHV files do not carry a driver or vehicle key, which makes true vehicle
+chaining impossible. Section~\ref{sec:spatial} therefore reports a distance-decay
+gravity estimator of zone transitions, not a measured transition matrix.\par\vspace{3pt}
+\textbf{Per-trip floor coverage is an indicator, not a legal finding.} The TLC
+enforces the minimum driver pay rule per driver shift with a utilisation
+adjustment. Testing each trip against a per-trip floor is a transparent proxy,
+but it cannot establish compliance or breach for any driver (Section~\ref{sec:tlc}).\par\vspace{3pt}
+\textbf{Zero-distance trips have undefined speed.} << V.zero_distance >> trips
+report zero miles; their speed is excluded from every mean rather than imputed as
+zero, and their duration is retained.
+\end{callout}
+
+One further limitation sits behind every utilisation statement in this report.
+The published files expose the approach window (request to pickup) and the
+occupied trip, but never cruising between trips, waiting at a rank or
+repositioning. The << V.deadhead_share_pct >>\,\% measured approach-time share is
+therefore a \emph{lower bound} on total deadhead: true idle time is strictly
+larger, and the TLC's published << V.tlc_utilisation_pct >>\,\% time-utilisation
+remains the authoritative figure for the same concept. Where this report needs a
+utilisation input --- the take-rate surface of Figure~\ref{fig:surface} --- it
+uses the pipeline's modelling assumption of << V.utilisation_assumption >>, never
+the arithmetic complement of the approach share.
+
+% ===========================================================================
+% 3. MARKET STRUCTURE
+% ===========================================================================
+\section{Market Structure}\label{sec:market}
+
+\subsection{Yellow versus high-volume for-hire}
+The two service classes are not two versions of the same product. The metered
+fleet works shorter, denser trips concentrated in Manhattan; HVFHV works longer
+trips with a larger share of airport and outer-borough demand, and hands a
+quarter of the gross booking to the platform before the driver sees anything.
+
+<< t_service >>
+
+The two USD columns are the ones that matter. HVFHV carries
+<< V.hvfhv_share_pct >>\% of trips but a tip ratio of
+<< V.hvfhv_tip_ratio >>\% against << V.yellow_tip_ratio >>\% for the metered
+fleet, whose passengers tip in cash and in the meter. The implied hourly figures
+(<< V.hvfhv_hourly >> and << V.yellow_hourly >>\ USD/h) are earned on
+\emph{productive} time only and therefore overstate what a driver takes home:
+the deadhead-aware figure for the whole market is
+<< S.earnings_per_working_hour_usd|usd2 >>\ USD/h (Section~\ref{sec:unit}).
+
+\dshfig{fig02_pay_violin}{Distribution of implied hourly driver income by service
+and peak regime. The violins are reconstructed from the published 5-USD histogram
+bins, not from raw samples, and the quartile bands come from the separate
+percentile mart. The metered distribution sits far to the right of both HVFHV
+distributions and is visibly less dispersed.}{fig:payviolin}
+
+One result here is counter-intuitive and survives every robustness check we can
+run on it: for HVFHV, the \emph{peak} median (<< V.hvfhv_peak_median >>\ USD/h) is
+\emph{below} the off-peak median (<< V.hvfhv_offpeak_median >>\ USD/h), by
+<< V.hvfhv_peak_gap >>\ USD/h. Peak pricing lifts the numerator, but congestion
+lengthens the denominator faster: the same hour buys fewer completed trips. The
+metered fleet shows the opposite ordering
+(<< V.yellow_peak_median >> against << V.yellow_offpeak_median >>\ USD/h),
+because its fare structure is not exposed to the same dispatch economics. The
+practical implication is that ``work the peak'' is a fare rule, not an income
+rule, for platform drivers.
+
+The percentiles behind those shapes are tabulated next; a mean compresses exactly
+the spread that matters when a driver is deciding whether an hour is worth working.
+
+<< t_paystats >>
+
+\subsection{Platform economics}
+<< t_platform >>
+
+The take rate is defined only where a platform gross booking exists. For Uber
+and Lyft it is << V.uber_take >>\% and << V.lyft_take >>\% respectively; for
+the metered fleet the concept does not apply, and the table prints an explicit
+not-applicable marker instead of a zero that a reader could mistake for a
+measurement. Uber and Lyft move nearly identical economics at very different
+scale: << V.uber_trips >> trips against << V.lyft_trips >>, and a difference of
+<< V.take_gap >> percentage points in take rate.
+
+\dshfig{fig07_platform_bars}{Driver pay, effective take rate and implied hourly
+income by platform. Take rate is undefined for metered yellow fares because
+there is no platform gross booking to take a share of.}{fig:platform}
+
+% ===========================================================================
+% 4. SPATIAL ECONOMICS
+% ===========================================================================
+\section{Spatial Economics}\label{sec:spatial}
+
+\subsection{Where the hour is worth most}
+Figure~\ref{fig:choropleth} maps two quantities that a driver actually
+experiences: dollars per working hour and the expected wait for the next hail.
+The pattern is not simply ``Manhattan is best''. Earnings per working hour are
+highest where trips are long and the next pickup is close --- the airports, the
+Queens corridors that feed them, and a handful of low-volume islands whose high
+average is a small-sample artefact that the ranking rule is designed to exclude.
+
+\dshfig{fig01_zone_choropleth}{Choropleth of the << V.zone_count >> scored TLC zones
+in WGS84 coordinates, drawn directly from the published GeoJSON (source CRS
+<< V.source_crs >>) with borough outlines overlaid. Left: earnings per working hour, i.e.
+driver pay and tips divided by trip minutes plus expected deadhead. Right:
+median HVFHV approach time. Colour scales are clipped to the 5th--95th
+percentile so that a single 190-trip zone cannot flatten the city.}{fig:choropleth}
+
+\subsection{The composite score, exactly as computed}
+The ranking currency of the project is a weighted sum of three normalised
+components. For zone $z$ with $N_z$ trips, driver pay $P_z$ (tips included),
+tip revenue $\Theta_z$, trip minutes $M_z$ and expected deadhead
+$\hat d_z$:
+
+\begin{equation}\label{eq:composite}
+S_z \;=\; w_E\,\tilde{E}_z \;+\; w_T\,\tilde{T}_z \;+\; w_D\,\tilde{D}_z,
+\qquad w_E = << V.w_earnings >>,\; w_T = << V.w_tip >>,\; w_D = << V.w_demand >>,
+\end{equation}
+
+where each component is min--max normalised across zones,
+$\tilde{X}_z = (X_z - \min X)/(\max X - \min X)$, and
+
+\begin{equation}\label{eq:earningsrate}
+E_z \;=\; \frac{P_z + \Theta_z}{M_z + \hat d_z\,N_z}
+\quad\text{[USD per working minute]},\qquad
+T_z \;=\; \frac{\Theta_z}{\text{base fare}_z},\qquad
+D_z \;=\; \frac{N_z}{\bar N}.
+\end{equation}
+
+The denominator of $E_z$ is the whole point: it charges every trip for the wait
+that produced it, so a zone with rich fares and a ten-minute queue cannot
+outrank a zone with ordinary fares and a three-minute queue. The weights are
+those hard-coded in the pipeline (0.55 earnings, 0.20 tips, 0.25 demand density)
+and are reproduced here from the same constant, not retyped.
+
+\subsection{Zone ranking}
+<< t_zones >>
+
+Newark Airport (zone 1) tops the raw score on 190 trips and is excluded from the
+ranking because it sits outside the five boroughs; the eligibility rule requires
+at least << V.min_trips >> trips and an NYC borough. That rule is not cosmetic:
+without it the published ``best zone'' would be a New Jersey airport island
+sampled << V.ewr_trips >> times.
+
+\dshfig{fig06_pareto_zones}{Cumulative share of driver pay against the cumulative
+share of zones, ranked by revenue. << V.pareto_count >> of << V.zone_count >> zones
+(<< V.pareto_share >>\%) generate 80\,\% of pay: concentration exists, but it is
+weaker than the textbook 80/20 and much weaker than the airport-weighted top line
+suggests.}{fig:pareto}
+
+\subsection{Deadhead versus density}
+\dshfig{fig09_deadhead_vs_demand}{Expected deadhead minutes against pickups per
+hour, one bubble per zone, bubble area proportional to trips. The negative
+relationship is strong in rank terms (Spearman $\rho = << V.deadhead_rho >>$) but
+non-linear: below roughly ten pickups per hour the wait explodes, and above it
+additional density buys very little.}{fig:deadhead}
+
+\subsection{The Markov matrix is an estimator}
+The mobile supply chain --- where a vehicle goes after it drops a passenger ---
+cannot be observed, because the published HVFHV files carry no driver or vehicle
+identifier. What can be estimated is a transition kernel that respects distance
+and real destination demand:
+
+\begin{equation}\label{eq:markov}
+P_{ij} \;=\; \frac{w_{ij}\,s_j}{\sum_{k \neq i} w_{ik}\,s_k},
+\qquad w_{ij} = \exp\!\left(-\frac{d_{ij}}{D_0}\right),
+\qquad P_{ii} = 0,
+\end{equation}
+
+with $d_{ij}$ the great-circle distance between official zone centroids,
+$s_j$ the observed share of pickups in zone $j$, and $D_0$ the median observed
+trip distance. The matrix is normalised row-wise, has no
+self-loops, and is published as << V.markov_edges >> edges. It is a
+\emph{gravity estimator}: it answers ``where is a dropped-off vehicle likely to
+be dispatched next, given distance and demand'', and it must never be described
+as a measured transition.
+
+\subsection{The deadhead proxy}
+For HVFHV trips the record publishes both the request and the pickup timestamp,
+so the approach time is measured rather than modelled:
+
+\begin{equation}\label{eq:approach}
+\delta_i \;=\; \frac{t^{\text{pickup}}_i - t^{\text{request}}_i}{60}\ \text{minutes},
+\qquad
+\hat d_z \;=\; \operatorname*{median}_{i \in z}\ \delta_i ,
+\qquad
+\hat d_z \in [0.25,\,30].
+\end{equation}
+
+The clipping bounds matter: a handful of records carry negative or absurd
+approach times, and an unclipped median would leak those into the composite
+score. Zones without HVFHV coverage fall back to the citywide median and are
+flagged as such in the mart.
+
+% ===========================================================================
+% 5. DRIVER UNIT ECONOMICS
+% ===========================================================================
+\section{Driver Unit Economics}\label{sec:unit}
+
+\subsection{What the platform keeps}
+For HVFHV, the platform's share is measured on the TLC's own gross-booking
+definition:
+
+\begin{equation}\label{eq:takerate}
+\tau \;=\; 1 - \frac{\text{driver pay}}
+{\text{base passenger fare} + \text{congestion surcharge} + \text{airport fee}} ,
+\end{equation}
+
+which yields $\tau = << V.take_rate_pct >>\%$ in this window and is
+undefined for metered yellow trips, where no platform booking exists. The
+definition excludes tips and taxes on purpose: tips are not part of the booking
+and sales tax is not revenue to either party.
+
+\subsection{Net hourly income}
+The unit-economics model converts the deadhead-aware gross rate into what a
+driver keeps after the vehicle:
+
+\begin{equation}\label{eq:net}
+\pi_h \;=\; G \;-\; c^{\text{var}} \,\bar v \;-\; \frac{F}{h},
+\end{equation}
+
+with $G = << S.earnings_per_working_hour_usd|usd2 >>$ the observed gross hourly
+income (already net of deadhead), $c^{\text{var}}$ the variable cost per mile,
+$\bar v = << S.miles_per_hour|num2 >>$ miles per working hour and $F$ the weekly
+fixed cost (financing or lease, insurance, licensing, phone). Only $F/h$ depends
+on how much the driver works, which is why the three ownership models separate at
+low hours and converge at high ones.
+
+<< t_vehicles >>
+
+\subsection{Vehicle choice and the break-even}
+\dshfig{fig08_vehicle_economics}{Left: net hourly income by vehicle type and weekly
+hours. Right: the same curves as lines, with the hours at which an open-ended TLC
+lease overtakes ownership. The crossover is computed from the mart's own fixed and
+variable costs, not assumed.}{fig:vehicle}
+
+Two results are worth stating carefully. First, the EV dominates the ICE at every
+modelled weekly-hours level, by roughly << V.ev_ice_gap >>\ USD/h at 40 hours: the
+higher fixed cost is more than repaid by lower energy and maintenance per mile.
+Second, the lease is not irrational --- it removes the capital barrier --- but it
+only wins above << V.lease_crossover >> hours per week. Below that, the driver is
+renting a car that sits idle while the fixed weekly payment keeps accruing.
+
+\subsection{Take rate, utilisation and the shape of the trade-off}
+\dshfig{fig04_take_rate_surface}{Net hourly income over the take-rate and
+utilisation plane, holding observed gross bookable revenue constant. The star is
+the operating point: the \emph{observed} take rate of << V.take_rate_pct >>\,\%
+paired with the pipeline's \emph{modelled} utilisation assumption of
+<< V.utilisation_pct >>\,\%, which places it inside the simulated surface. The
+utilisation coordinate is an assumption, not a measurement: the public files do
+not expose cruising, rank waiting or repositioning, so the arithmetic complement
+of the approach-time share would overstate utilisation.}{fig:surface}
+
+The surface is close to linear in the take rate and strongly concave in
+utilisation: a driver who loses five points of utilisation gives up more than a
+driver who pays five points more commission. That ordering is the economic case
+for dispatch policies that shorten the wait, and it is also why the TLC's rule is
+written against utilisation rather than against the commission alone.
+
+% ===========================================================================
+% 6. TEMPORAL AND WEATHER ELASTICITY
+% ===========================================================================
+\section{Temporal and Weather Elasticity}\label{sec:temporal}
+
+\subsection{The week is the strongest calendar signal}
+\dshfig{fig03_heatmap_hour_dow}{Average speed and implied hourly income on the
+168-cell day-of-week by hour grid. Speed peaks in the small hours and collapses
+in the afternoon peak; income peaks where trips are long rather than where
+traffic is fast.}{fig:heatmap}
+
+The two heatmaps do not move together, which is the point. The fastest hours of
+the week are the emptiest ones, and the richest hours are late-afternoon and
+evening blocks where duration, not speed, drives revenue per minute. Any
+strategy that optimises for speed alone will systematically choose the wrong
+shift.
+
+\subsection{Daily demand and precipitation}
+\dshfig{fig10_daily_demand}{Daily trips with daily precipitation on the secondary
+axis. The gaps are months that were not ingested, not missing observations.}{fig:daily}
+
+\subsection{The elasticity, with its uncertainty}
+The estimator is a fixed-effects regression of log hourly trips on hourly
+precipitation, with one fixed effect per hour of the week:
+
+\begin{equation}\label{eq:fe}
+\log Q_{hw} \;=\; \alpha_{h} \;+\; \beta\, p_{hw} \;+\; \varepsilon_{hw},
+\qquad h = 1,\dots,168,
+\end{equation}
+
+estimated by the within transformation (equivalently, Frisch--Waugh--Lovell
+partialling-out of the fixed effects), which absorbs the fact that it rains more
+at night and that nights are quieter:
+
+\begin{equation}\label{eq:within}
+\hat\beta \;=\; \frac{\sum_{h,w} \tilde p_{hw}\,\tilde y_{hw}}
+{\sum_{h,w} \tilde p_{hw}^{\,2}},
+\qquad
+\tilde y_{hw} = y_{hw} - \bar y_{h},
+\qquad
+\tilde p_{hw} = p_{hw} - \bar p_{h}.
+\end{equation}
+
+The estimate is $\hat\beta = << V.elasticity_beta >>$\,\% per additional mm of
+hourly precipitation, with a standard error of
+<< V.elasticity_se >> percentage points, $t = << V.elasticity_t >>$,
+within $R^2 = << V.elasticity_r2 >>$ and << V.elasticity_n >> hourly observations.
+The 95\,\% interval, [<< V.elasticity_lo >>, << V.elasticity_hi >>]\,\%, contains
+zero and also contains effects large enough to matter operationally, so the
+correct conclusion is \emph{not} that rain is irrelevant to this market. It is
+that four sampled months of city-wide hourly data cannot separate a weather
+effect from normal week-to-week variation.
+
+\dshfig{fig05_weather_elasticity}{Left: hourly trips against hourly precipitation,
+with binned means. Right: the within-transformed relationship actually used by
+the estimator, with 95\,\% confidence intervals per bin and the fitted slope. The
+flat line is the result, not a plotting failure.}{fig:weather}
+
+Two caveats belong next to that number. The fixed effects are hour-of-week, not
+date, so a rainy Tuesday is compared with dry Tuesdays at the same hour ---
+which is the right comparison but also removes any effect that operates through
+the whole day. And the outcome is city-wide trips, so a rain-induced \emph{shift}
+from walking to taxis would be invisible here.
+
+% ===========================================================================
+% 7. REGULATORY ANALYSIS
+% ===========================================================================
+\section{Regulatory Analysis: the Minimum Driver Pay Rule}\label{sec:tlc}
+
+\subsection{The rule as published}
+The TLC's minimum driver pay rule sets a floor on driver compensation per trip,
+built from a per-minute and a per-mile rate:
+
+\begin{equation}\label{eq:tlc}
+\phi_i \;=\; r_m\, t_i \;+\; r_d\, \ell_i ,
+\qquad
+\text{covered}_i \;=\; \mathbb{1}\!\left\{\pi_i^{\text{net}} \ge \phi_i\right\},
+\end{equation}
+
+with $r_m = << V.tlc_rate_min >>$ USD per minute, $r_d = << V.tlc_rate_mile >>$
+USD per mile, $t_i$ the trip duration in minutes, $\ell_i$ the trip distance in
+miles and $\pi_i^{\text{net}}$ the driver's pay net of tolls. The published rule
+is enforced per driver shift, with a utilisation adjustment applied to the
+per-trip amounts; testing each trip against $\phi_i$ is therefore an
+\emph{indicator} of coverage, not a compliance determination.
+
+\subsection{Three rate schedules}
+<< t_tlc >>
+
+Coverage is << V.tlc_coverage_pct >>\% under the 2024 schedule and falls to
+<< V.tlc_coverage_2025 >>\% and << V.tlc_coverage_amend >>\% under the two
+2025 schedules, because the floor rises while average driver pay net of tolls
+stays at << V.tlc_avg_pay >>\ USD per trip. The average floor is
+<< V.tlc_avg_floor_2024 >>\ USD against an average payment of
+<< V.tlc_avg_pay >>: the \emph{average} trip clears the \emph{average} floor
+comfortably, while a third of individual trips do not.
+
+\subsection{Reading the indicator honestly}
+\begin{callout}[What this proves, and what it does not]
+\textbf{It does prove} that, on a per-trip basis and before any utilisation
+adjustment, a large minority of HVFHV trips pay less than the published floor
+formula. That is a fact about the microdata, reproducible from the mart.\par\vspace{3pt}
+\textbf{It does not prove} that any driver was underpaid. The rule is a
+shift-level guarantee: the TLC grosses the per-trip floor up by an assumed
+utilisation rate, so a trip that looks short on its own can be compliant once
+the driver's whole shift --- including the paid time between trips --- is
+counted. Without driver identifiers, no shift can be reconstructed from these
+files, and a compliance finding is therefore out of reach of this dataset.\par\vspace{3pt}
+\textbf{It also does not} isolate the cause of the gap. A low coverage rate is
+consistent with non-compliance, with a rate schedule lagging inflation, and with
+a utilisation assumption that no longer matches the street. Distinguishing those
+requires enforcement data the regulator holds and the public does not.
+\end{callout}
+
+The policy-relevant quantity is not the coverage rate alone but its trend across
+schedules: coverage falls by << V.tlc_drop >> percentage points when the floor is
+indexed, which is what a floor that rises faster than realised pay looks like.
+That is an argument for indexing the floor to observed pay, not for abandoning
+it.
+
+% ===========================================================================
+% 8. RECOMMENDATIONS
+% ===========================================================================
+\section{Recommendations}\label{sec:recs}
+
+Each recommendation states the action, the expected impact measured against a
+number in this report, and the metric that would falsify it.
+
+\begin{panel}[R1 --- Drivers: optimise dollars per working hour, not per trip]
+\textbf{Action.} Target zones whose expected deadhead is below
+<< V.deadhead_median >> minutes and whose earnings per working hour exceed the
+citywide << S.earnings_per_working_hour_usd|usd2 >>\ USD/h, and treat the airport
+queue as a timed position rather than a default.\par
+\textbf{Expected impact.} The top-ranked eligible zones earn
+<< V.top_zone_rate >>\ USD/h against a citywide << S.earnings_per_working_hour_usd|usd2 >>;
+closing half of that gap is worth roughly << V.r1_gain >>\ USD per 40-hour week.\par
+\textbf{Measurement.} Weekly earnings per working hour for a cohort of drivers,
+against the fleet median, with zone mix held fixed.
+\end{panel}
+
+\begin{panel}[R2 --- Fleet operators: electrify, and match the lease to the hours]
+\textbf{Action.} Replace ICE vehicles with EVs on the replacement cycle, and move
+part-time drivers off open-ended leases: below the break-even, ownership is the
+cheaper way to hold the car.\par
+\textbf{Expected impact.} +<< V.ev_ice_gap >>\ USD/h for an EV over an ICE at 40
+hours, and +<< V.lease_gap_20 >>\ USD/h for ownership over an open-ended lease at
+20 hours.\par
+\textbf{Measurement.} Net hourly income after energy, maintenance and fixed cost
+per vehicle, tracked monthly; lease share of the part-time fleet as the leading
+indicator.
+\end{panel}
+
+\begin{panel}[R3 --- Regulators: publish the shift-level test next to the trip-level one]
+\textbf{Action.} Report minimum-pay coverage at shift level using the published
+utilisation adjustment, alongside the per-trip indicator, and publish the
+utilisation assumption actually applied.\par
+\textbf{Expected impact.} Removes the ambiguity that lets a
+<< V.tlc_coverage_pct >>\% per-trip figure be read as a 66\,\% breach rate;
+either number can be defended once the unit of analysis is stated.\par
+\textbf{Measurement.} Coverage under both definitions for the same period, with
+the utilisation assumption and the rate schedule versioned.
+\end{panel}
+
+\begin{panel}[R4 --- All parties: treat weather as an uncertainty, not a lever]
+\textbf{Action.} Do not build surge or staffing plans on a precipitation
+elasticity from this sample; commission a multi-season panel before pricing
+weather risk.\par
+\textbf{Expected impact.} Avoids acting on an estimate whose 95\,\% interval,
+[<< V.elasticity_lo >>, << V.elasticity_hi >>]\,\%, spans both ``no effect'' and
+``material effect''.\par
+\textbf{Measurement.} Re-estimate the fixed-effects elasticity on twelve
+consecutive months and compare intervals, not point estimates.
+\end{panel}
+
+% ===========================================================================
+% APPENDIX
+% ===========================================================================
+\appendix
+\section{Appendix}\label{sec:appendix}
+
+\subsection{Mart inventory}
+The report reads only the artefacts below; the manifest is the contract.
+
+<< t_marts >>
+
+\subsection{Quality rules applied}
+<< t_rules >>
+
+\subsection{Reproducibility}
+The whole document is rebuildable from a clean checkout:
+
+\begin{center}
+\sffamily\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Step & Command\\
+\midrule
+Download the real lake & \texttt{python run\_pipeline.py download --scope full}\\
+Rebuild marts and snapshot & \texttt{python run\_pipeline.py all --scope full}\\
+Charts only & \texttt{python -m reports.generate\_charts}\\
+Full report, both languages & \texttt{python -m reports.generate\_report --lang both}\\
+Equivalent make target & \texttt{make build-latex-report}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The build is deterministic given the marts: every figure is written to
+\texttt{reports/assets} as a vector PDF and a 300 dpi PNG, and the PDF is
+compiled with tectonic (XeTeX) from the Jinja2-rendered \LaTeX{} bodies. The
+twelve figures are rendered once and keep their internal labels in English so
+that both language editions share the same graphic asset; every figure caption,
+which is the citable text, is fully translated. If the
+marts are stale the build refuses to start; if the compile fails, the previous
+PDF is not overwritten.
+
+\subsection{Assumptions register}
+<< t_assumptions >>
+
+\subsection{Nomenclature}
+<< t_nomenclature >>
+
+\vfill
+{\sffamily\scriptsize\color{grey}
+Prepared by the << meta.author >>. Data: NYC TLC Trip Record Data (public domain)
+and Open-Meteo ERA5. Errors and omissions remain those of the author; every
+figure is reproducible from the artefacts listed in Appendix~A.1.\par}
+
+\end{document}

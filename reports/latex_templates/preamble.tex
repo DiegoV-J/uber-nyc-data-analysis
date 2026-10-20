@@ -1,0 +1,300 @@
+% ===========================================================================
+%  NYC TLC — Executive Report · shared LaTeX preamble
+% ---------------------------------------------------------------------------
+%  Usage
+%    A) from a report body (the normal path):
+%         \documentclass[11pt,a4paper]{article}
+%         \def\DSHBodyMode{1}
+%         \input{preamble.tex}
+%         \begin{document} ... \end{document}
+%    B) standalone (package smoke test):
+%         tectonic -X compile preamble.tex
+%       The guard at the top and the block at the bottom turn this file into a
+%       one-page document proving that every package, font and colour resolves.
+%
+%  Engine: XeTeX / tectonic.  Fonts are the TeX Gyre OTFs shipped inside the
+%  tectonic bundle, addressed by filename so the build never depends on fonts
+%  installed on the host machine.
+% ===========================================================================
+
+\ifdefined\DSHBodyMode\else
+  \documentclass[11pt,a4paper]{article}
+\fi
+
+% ---------------------------------------------------------------------------
+% 1. Page geometry
+% ---------------------------------------------------------------------------
+\usepackage[
+  a4paper,
+  top=24mm, bottom=22mm, left=22mm, right=22mm,
+  headheight=15pt, headsep=6mm, footskip=11mm
+]{geometry}
+
+% ---------------------------------------------------------------------------
+% 2. Fonts (XeTeX)
+% ---------------------------------------------------------------------------
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic,
+  Ligatures      = TeX
+]
+\setsansfont{texgyreheros}[
+  Extension      = .otf,
+  UprightFont    = *-regular,
+  BoldFont       = *-bold,
+  ItalicFont     = *-italic,
+  BoldItalicFont = *-bolditalic,
+  Ligatures      = TeX
+]
+% Monospace is only used for file paths and shell commands.
+\setmonofont{texgyrecursor}[
+  Extension   = .otf,
+  UprightFont = *-regular,
+  BoldFont    = *-bold,
+  Scale       = 0.86
+]
+
+% ---------------------------------------------------------------------------
+% 3. Mathematics and symbols
+% ---------------------------------------------------------------------------
+\usepackage{amsmath}
+\usepackage{amssymb}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+
+% ---------------------------------------------------------------------------
+% 4. Tables
+% ---------------------------------------------------------------------------
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{multirow}
+\newcolumntype{Y}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.16}
+\setlength{\tabcolsep}{4.5pt}
+
+% ---------------------------------------------------------------------------
+% 5. Colour palette (identical to the matplotlib style in chart_style.py)
+% ---------------------------------------------------------------------------
+\usepackage[table]{xcolor}
+\definecolor{navy}{HTML}{14213D}
+\definecolor{slate}{HTML}{2B3A55}
+\definecolor{slatelight}{HTML}{5A6B8C}
+\definecolor{gold}{HTML}{C9A227}
+\definecolor{teal}{HTML}{1B7F5A}
+\definecolor{brick}{HTML}{A4303F}
+\definecolor{grey}{HTML}{8A8F98}
+\definecolor{greyline}{HTML}{D5D8DE}
+\definecolor{greybg}{HTML}{F3F4F6}
+\definecolor{tealbg}{HTML}{EDF4F0}
+\definecolor{goldbg}{HTML}{FBF6E7}
+
+% ---------------------------------------------------------------------------
+% 6. Boxes: KPI tiles, callouts, recommendation panels
+% ---------------------------------------------------------------------------
+\usepackage{tcolorbox}
+\tcbuselibrary{skins,breakable}
+
+% A KPI tile: big value on top, label underneath.
+\newcommand{\kpibox}[2]{%
+  \begin{tcolorbox}[
+    enhanced, sharp corners, boxrule=0pt, leftrule=2.4pt,
+    colframe=navy, colback=greybg, arc=0pt,
+    left=6pt, right=5pt, top=5pt, bottom=5pt,
+    before skip=0pt, after skip=0pt, width=\linewidth
+  ]
+    {\sffamily\bfseries\large\color{navy}#1\par}
+    \vspace{1pt}
+    {\sffamily\scriptsize\color{slatelight}#2\par}
+  \end{tcolorbox}%
+}
+
+% A quiet callout with a gold rule, used for caveats and definitions.
+\newtcolorbox{callout}[1][]{%
+  enhanced, breakable, sharp corners, boxrule=0pt, leftrule=2.4pt,
+  colframe=gold, colback=goldbg, arc=0pt,
+  left=7pt, right=7pt, top=6pt, bottom=6pt,
+  colbacktitle=gold!22, coltitle=navy,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1}, before skip=8pt, after skip=8pt
+}
+
+% A shaded panel with a navy rule, used for recommendations.
+\newtcolorbox{panel}[1][]{%
+  enhanced, breakable, sharp corners, boxrule=0pt, leftrule=2.4pt,
+  colframe=navy, colback=greybg, arc=0pt,
+  left=7pt, right=7pt, top=6pt, bottom=6pt,
+  colbacktitle=navy!10, coltitle=navy,
+  fonttitle=\sffamily\bfseries\small,
+  title={#1}, before skip=8pt, after skip=8pt
+}
+
+% A dark stamp box for the audit block on the cover.
+\newtcolorbox{auditstamp}[1][]{%
+  enhanced, sharp corners, boxrule=0pt,
+  colback=navy, colframe=navy, arc=0pt,
+  left=7pt, right=7pt, top=6pt, bottom=6pt,
+  coltext=white, fontupper=\sffamily\scriptsize,
+  title={#1}, fonttitle=\sffamily\bfseries\scriptsize\color{gold},
+  colbacktitle=navy, before skip=6pt, after skip=6pt
+}
+
+% ---------------------------------------------------------------------------
+% 7. Captions, lists, section styling
+% ---------------------------------------------------------------------------
+\usepackage[
+  font={sf,small},
+  labelfont={sf,bf,color=navy},
+  labelsep=period,
+  margin=0pt
+]{caption}
+\captionsetup[table]{skip=4pt}
+\captionsetup[figure]{skip=5pt}
+
+\usepackage{enumitem}
+\setlist[itemize]{leftmargin=1.2em, itemsep=2pt, topsep=2pt, parsep=0pt}
+\setlist[enumerate]{leftmargin=1.4em, itemsep=3pt, topsep=2pt, parsep=0pt}
+
+\usepackage{titlesec}
+\titleformat{\section}
+  {\sffamily\large\bfseries\color{navy}}{\thesection}{0.6em}{}
+  [\vspace{-0.55em}{\color{gold}\rule{\linewidth}{0.7pt}}]
+\titlespacing*{\section}{0pt}{14pt plus 3pt minus 2pt}{8pt plus 1pt}
+\titleformat{\subsection}
+  {\sffamily\normalsize\bfseries\color{slate}}{\thesubsection}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{10pt plus 2pt}{4pt}
+
+% ---------------------------------------------------------------------------
+% 8. Numbers
+% ---------------------------------------------------------------------------
+\usepackage{siunitx}
+\sisetup{
+  group-separator={,},
+  group-minimum-digits=4,
+  detect-weight=true,
+  detect-family=true,
+  input-decimal-markers={.},
+  output-decimal-marker={.},
+  table-number-alignment=right
+}
+\DeclareSIUnit\USD{USD}
+\DeclareSIUnit\mph{mph}
+\DeclareSIUnit\mile{mi}
+
+% ---------------------------------------------------------------------------
+% 9. Running header and footer
+% ---------------------------------------------------------------------------
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\providecommand{\DSHReportTitle}{NYC TLC Executive Report}
+\providecommand{\DSHConfidential}{Confidential --- for the named recipient only}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\scriptsize\color{slatelight}\DSHReportTitle}
+\fancyhead[R]{\sffamily\scriptsize\color{slatelight}\nouppercase{\leftmark}}
+\fancyfoot[L]{\sffamily\scriptsize\color{grey}\DSHConfidential}
+\fancyfoot[R]{\sffamily\scriptsize\color{grey}Page \thepage\ of \pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\renewcommand{\headrule}{{\color{greyline}\hrule height 0.4pt}}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[L]{\sffamily\scriptsize\color{grey}\DSHConfidential}%
+  \fancyfoot[R]{\sffamily\scriptsize\color{grey}Page \thepage\ of \pageref{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+}
+
+% ---------------------------------------------------------------------------
+% 10. Hyperlinks and PDF metadata
+% ---------------------------------------------------------------------------
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal,
+  citecolor=navy,
+  filecolor=navy,
+  bookmarksnumbered=true,
+  bookmarksopen=true,
+  pdfcreator={tectonic + Jinja2 publishing engine}
+}
+
+% ---------------------------------------------------------------------------
+% 11. Language
+% ---------------------------------------------------------------------------
+\usepackage[english,spanish,es-noshorthands]{babel}
+
+% ---------------------------------------------------------------------------
+% 12. Layout niceties
+% ---------------------------------------------------------------------------
+\usepackage{microtype}
+\usepackage{graphicx}
+% Floats are allowed to move, but never past a heading: placeins keeps them
+% inside their section and the patched \subsection flushes them before the next
+% sub-heading. That is the difference between "see the table overleaf" and an
+% empty heading followed by three pages of silence.
+\usepackage[section]{placeins}
+\usepackage{needspace}
+% Flush floats and avoid orphan headings before every heading, while leaving the
+% starred forms (\subsection*{...}) untouched -- a naive \renewcommand would
+% swallow the star and typeset "1.1 *".
+\makeatletter
+\let\DSHSection\section
+\let\DSHSubsection\subsection
+\newcommand{\DSHSectionBarrier}[2][]{\FloatBarrier\needspace{15\baselineskip}\DSHSection[#1]{#2}}
+\newcommand{\DSHSubsectionBarrier}[2][]{\FloatBarrier\needspace{10\baselineskip}\DSHSubsection[#1]{#2}}
+\renewcommand{\section}{\@ifstar{\DSHSection*}{\DSHSectionBarrier}}
+\renewcommand{\subsection}{\@ifstar{\DSHSubsection*}{\DSHSubsectionBarrier}}
+\makeatother
+\graphicspath{{../../assets/}{../assets/}{assets/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4.5pt plus 1pt}
+\widowpenalty=10000
+\clubpenalty=10000
+\raggedbottom
+\emergencystretch=2em
+\renewcommand{\arraystretch}{1.16}
+
+% A figure block with caption and label, used by both report bodies.
+% #1 file, #2 caption, #3 label
+\newcommand{\dshfig}[3]{%
+  \begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{#1}
+    \caption{#2}
+    \label{#3}
+  \end{figure}%
+}
+
+% A small source/notes line under a table.
+\newcommand{\tnote}[1]{\par\vspace{1pt}{\sffamily\scriptsize\color{grey}#1\par}}
+
+% ---------------------------------------------------------------------------
+% Standalone smoke test
+% ---------------------------------------------------------------------------
+\ifdefined\DSHBodyMode\else
+  \begin{document}
+  \thispagestyle{empty}
+  \vspace*{30mm}
+  \noindent{\sffamily\bfseries\large\color{navy}Preamble smoke test}\par
+  \vspace{4pt}
+  \noindent Every package, font and colour loaded. mathematics:
+  $P_{ij} = \dfrac{w_{ij}s_j}{\sum_k w_{ik}s_k}$, numbers: \num{95572346},
+  \SI{54.16}{\USD} per hour.\par
+  \vspace{6pt}
+  \noindent\kpibox{\$54.16}{Earnings per working hour}\par
+  \vspace{6pt}
+  \begin{callout}[Callout]
+  Gold-ruled caveat box.
+  \end{callout}
+  \end{document}
+\fi
