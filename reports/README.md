@@ -96,6 +96,23 @@ with the file, the expected column and the row count actually seen.
 
 ## Figures (`assets/`)
 
+The figure set is **localised per edition**: English in `assets/`, Spanish in
+`assets/es/`, identical basenames. Every user-visible string (suptitle, subtitle,
+panel titles, axis labels, legends, annotations, source footnote) lives in the
+`STRINGS` table in `generate_charts.py`; units, tick numbers, file paths and
+acronyms are deliberately not translated.
+
+```powershell
+python -m reports.generate_charts --lang en     # assets/*.pdf|png
+python -m reports.generate_charts --lang es     # assets/es/*.pdf|png
+python -m reports.generate_charts --lang both   # both sets
+```
+
+`executive_report_es.tex` sets `\graphicspath{{../../assets/es/}...}`; the English
+body keeps `assets/`. `generate_report.py` refuses to build a language whose
+figure set is missing, so an edition can never silently inherit the other
+language's pictures.
+
 | File | Content | Section |
 |---|---|---|
 | `fig01_zone_choropleth` | 263-zone WGS84 choropleth: earnings/h and deadhead | 4 |
@@ -121,5 +138,5 @@ Each figure is written as a vector PDF (primary, used by LaTeX) and a 300 dpi PN
 | `MartsNotReadyError` | The pipeline is still running or failed. Re-run `python run_pipeline.py all`. |
 | `tectonic was not found` | Install tectonic or put it on `PATH`. |
 | `File 'preamble.tex' not found` | The preamble is copied next to the rendered body by `render_document`; do not compile `build/*.tex` from another directory. |
-| Figures missing in the PDF | Build with charts enabled, or run `python -m reports.generate_charts` first and then `--skip-charts`. |
+| Figures missing in the PDF | Build with charts enabled, or run `python -m reports.generate_charts --lang <en\|es>` first and then `--skip-charts`. |
 | `UndefinedError: 'X' is undefined` | A template variable is missing from `build_context()`; add it there rather than editing the template. |

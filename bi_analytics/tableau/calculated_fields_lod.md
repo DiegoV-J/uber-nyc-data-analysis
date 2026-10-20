@@ -6,7 +6,7 @@ edit by hand. Every formula below is the exact text embedded in
 columns at build time.
 
 - Workbook: `bi_analytics/tableau/NYC_TLC_Executive_Dashboard.twb`
-- Mart vintage (`generated_at`): `2026-10-20T17:37:36.356759+00:00`
+- Mart vintage (`generated_at`): `2026-10-20T18:11:56.865739+00:00`
 - Calculated fields: 19
 - Parameters: 1
 

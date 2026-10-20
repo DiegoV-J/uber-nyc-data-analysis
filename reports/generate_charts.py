@@ -89,6 +89,18 @@ FIGURE_NAMES: tuple[str, ...] = (
 STRINGS: dict[str, dict[str, str]] = {
     "en": {
         "source": "Source",
+        "src_platform": "the take rate is undefined for metered fares (no platform gross booking)",
+        "src_deadhead": "expected deadhead = median (pickup − request) minutes",
+        "src_unit": "unit-economics model on real deadhead-aware earnings · "
+        "marts/unit_economics.csv · crossovers computed from the mart's own fixed and "
+        "variable costs",
+        "src_bias": "left panel — previous README ranking on a 487,516-row synthetic dataset "
+        "(documented for provenance, not evidence); right panel — marts/zone_scores.csv. "
+        "The two panels use different units and are not comparable in magnitude.",
+        "src_waterfall": "rules applied in waterfall order",
+        "src_hourly": "trip-level hourly equivalents",
+        "src_weather": "Open-Meteo ERA5 precipitation",
+        "src_regression": "the input to the weather regression",
         # fig01
         "f01_title": "Where a driver's hour is worth most",
         "f01_sub": "{window}  ·  {zones} TLC zones scored across {polys} polygons "
@@ -218,12 +230,26 @@ STRINGS: dict[str, dict[str, str]] = {
     },
     "es": {
         "source": "Fuente",
+        "src_platform": "la comisión no está definida para la tarifa metrada "
+        "(no hay reserva bruta de plataforma)",
+        "src_deadhead": "tiempo muerto esperado = mediana (recogida − solicitud) en minutos",
+        "src_unit": "modelo de economía unitaria sobre ingresos reales ajustados por tiempo "
+        "muerto · marts/unit_economics.csv · cruces calculados con los costes fijos y "
+        "variables del propio mart",
+        "src_bias": "panel izquierdo — ranking del README anterior sobre un conjunto "
+        "sintético de 487.516 filas (documentado por procedencia, no como evidencia); panel "
+        "derecho — marts/zone_scores.csv. Los dos paneles usan unidades distintas y no son "
+        "comparables en magnitud.",
+        "src_waterfall": "reglas aplicadas en orden de embudo",
+        "src_hourly": "equivalentes horarios por viaje",
+        "src_weather": "precipitación Open-Meteo ERA5",
+        "src_regression": "insumo de la regresión meteorológica",
         # fig01
         "f01_title": "Dónde vale más la hora de un conductor",
         "f01_sub": "{window}  ·  {zones} zonas TLC puntuadas sobre {polys} polígonos "
         "(CRS de origen {crs} → WGS84)",
         "f01_left": "Ingreso por hora trabajada",
-        "f01_right": "Tiempo muerto hasta la próxima recogida",
+        "f01_right": "Tiempo muerto esperado",
         "f01_cb_left": "USD por hora (escala recortada a los percentiles 5–95)",
         "f01_cb_right": "minutos (mediana del tiempo de aproximación HVFHV)",
         "f01_x": "Longitud",
@@ -439,8 +465,13 @@ class DataBundle:
 
     @property
     def source_stub(self) -> str:
-        """Common half-sentence for the source footnote."""
+        """Common half-sentence for the source footnote, in the active language."""
         trips = int(self.snapshot["total_trips"])
+        if LANG == "es":
+            return (
+                f"Registros de viaje de la NYC TLC (amarillo + HVFHV), "
+                f"{self.window_label} ({trips:,} viajes)"
+            )
         return f"NYC TLC Yellow + HVFHV trip records, {self.window_label} ({trips:,} trips)"
 
 
@@ -513,8 +544,8 @@ def _probe_status() -> MartsStatus:
 
 
 def _serialize(fig: plt.Figure, name: str) -> Path:
-    """Write both artefacts and return the PDF path (the one LaTeX consumes)."""
-    pdf_path, _ = cs.save_figure(fig, name, ASSETS_DIR)
+    """Write both artefacts to the active language directory; return the PDF."""
+    pdf_path, _ = cs.save_figure(fig, name, OUTDIR)
     return pdf_path
 
 
@@ -540,6 +571,12 @@ def _pickup_formatter(value: float, _pos: int = 0) -> str:
     if value >= 1:
         return f"{value:.0f}"
     return f"{value:.2f}".rstrip("0").rstrip(".")
+
+
+def _month_formatter(value: float, _pos: int = 0) -> str:
+    """Month abbreviation in the active language (matplotlib gives no locale here)."""
+    date = mdates.num2date(value)
+    return MONTHS[LANG][date.month - 1]
 
 
 def _short_zone_name(name: str) -> str:
@@ -826,7 +863,7 @@ def fig02_pay_violin(bundle: DataBundle) -> Path:
         fig,
         L["f02_title"],
         L["f02_sub"].format(window=bundle.window_label),
-        f"{L['source']}: {bundle.source_stub} · n = {total:,} trip-level hourly equivalents "
+        f"{L['source']}: {bundle.source_stub} · n = {total:,} {L['src_hourly']} "
         "· marts/pay_distribution.csv, marts/pay_stats.csv",
         rect=(0.012, 0.055, 0.995, 0.855),
     )
@@ -1139,7 +1176,7 @@ def fig05_weather_elasticity(bundle: DataBundle) -> Path:
         fig,
         L["f05_title"],
         L["f05_sub"].format(window=bundle.window_label, n=f"{len(merged):,}"),
-        f"{L['source']}: {bundle.source_stub} · Open-Meteo ERA5 precipitation · "
+        f"{L['source']}: {bundle.source_stub} · {L['src_weather']} · "
         f"marts/city_hourly_demand.csv, marts/weather_hourly.parquet · {published_note}",
         note=L["f05_note"],
         rect=(0.012, 0.085, 0.995, 0.85),
@@ -1284,8 +1321,8 @@ def fig07_platform_bars(bundle: DataBundle) -> Path:
             trips=f"{int(platform['trips'].sum()):,}",
             n=len(platform),
         ),
-        f"{L['source']}: {bundle.source_stub} · marts/platform_economics.csv; the take rate is "
-        "undefined for metered fares (no platform gross booking)",
+        f"{L['source']}: {bundle.source_stub} · marts/platform_economics.csv; "
+        f"{L['src_platform']}",
         rect=(0.012, 0.06, 0.995, 0.85),
     )
     return _serialize(fig, "fig07_platform_bars")
@@ -1372,9 +1409,7 @@ def fig08_vehicle_economics(bundle: DataBundle) -> Path:
             gross=f"{float(base['gross_hourly_usd']):.2f}",
             miles=f"{float(base['miles_per_hour']):.1f}",
         ),
-        f"{L['source']}: unit-economics model on real deadhead-aware earnings · "
-        "marts/unit_economics.csv · crossovers computed from the mart's own fixed and "
-        "variable costs",
+        f"{L['source']}: {L['src_unit']}",
         rect=(0.012, 0.06, 0.995, 0.85),
     )
     return _serialize(fig, "fig08_vehicle_economics")
@@ -1443,7 +1478,7 @@ def fig09_deadhead_vs_demand(bundle: DataBundle) -> Path:
         L["f09_title"],
         L["f09_sub"].format(window=bundle.window_label, zones=len(risk)),
         f"{L['source']}: {bundle.source_stub} · marts/zone_deadhead_risk.csv · "
-        "expected deadhead = median (pickup − request) minutes",
+        f"{L['src_deadhead']}",
         rect=(0.012, 0.055, 0.995, 0.85),
     )
     return _serialize(fig, "fig09_deadhead_vs_demand")
@@ -1563,7 +1598,7 @@ def fig11_retention_waterfall(bundle: DataBundle) -> Path:
     rejections.sort(key=lambda row: float(row.get("rows", 0)))
 
     fig, ax = plt.subplots(figsize=(6.8, 3.9))
-    labels = [str(row["reason"]).replace("_", " ") for row in rejections]
+    labels = [_reason_label(str(row["reason"])) for row in rejections]
     values = np.asarray([float(row["rows"]) for row in rejections], dtype=float)
     shares = np.asarray([float(row.get("share", 0.0)) for row in rejections], dtype=float)
     positions = np.arange(len(values))
@@ -1574,7 +1609,7 @@ def fig11_retention_waterfall(bundle: DataBundle) -> Path:
     ax.xaxis.set_major_formatter(FuncFormatter(cs.thousands))
     ax.xaxis.set_minor_formatter(NullFormatter())
     ax.set_yticks(positions, labels, fontsize=7.2)
-    ax.set_xlabel("Rows rejected (log scale)")
+    ax.set_xlabel(L["f11_x"])
 
     for position, value, share in zip(positions, values, shares, strict=True):
         share_text = f"{share * 100:.2f}%" if share >= 5e-5 else "<0.01%"
@@ -1593,16 +1628,24 @@ def fig11_retention_waterfall(bundle: DataBundle) -> Path:
     retention = float(cleaning.get("retention_rate", 0.0))
     _style_axis(ax, grid_axis="x")
 
+    status = str(cleaning.get("contract_status", "n/a"))
+    status = {"passed": "superado", "failed": "fallido"}.get(status, status) if LANG == "es" else status
     cs.decorate(
         fig,
-        "The pipeline rejects 1.4% of rows — and documents every one",
-        f"Ingest window {bundle.audit.get('window_guard', ['n/a', 'n/a'])[0]} to "
-        f"{bundle.audit.get('window_guard', ['n/a', 'n/a'])[-1]}  ·  "
-        f"{len(rejections)} active rejection rules",
-        f"Source: data/processed/data_quality_audit.json (run "
-        f"{bundle.audit.get('run_id', 'n/a')}) · rules applied in waterfall order",
-        note=f"Retained {retained:,.0f} of {rows_in:,.0f} rows  ·  retention rate "
-        f"{retention * 100:.2f}%  ·  contract {cleaning.get('contract_status', 'n/a')}",
+        L["f11_title"],
+        L["f11_sub"].format(
+            start=bundle.audit.get("window_guard", ["n/a", "n/a"])[0],
+            end=bundle.audit.get("window_guard", ["n/a", "n/a"])[-1],
+            rules=len(rejections),
+        ),
+        f"{L['source']}: data/processed/data_quality_audit.json (run "
+        f"{bundle.audit.get('run_id', 'n/a')}) · {L['src_waterfall']}",
+        note=L["f11_note"].format(
+            retained=f"{retained:,.0f}",
+            total=f"{rows_in:,.0f}",
+            rate=f"{retention * 100:.2f}",
+            status=status,
+        ),
         rect=(0.012, 0.085, 0.995, 0.85),
     )
     return _serialize(fig, "fig11_retention_waterfall")
@@ -1660,7 +1703,7 @@ def fig12_before_after_bias(bundle: DataBundle) -> Path:
         ax.text(
             row.score * 0.975,
             position,
-            f"{row.trips:,} trips",
+            L["f12_trips"].format(n=f"{row.trips:,}"),
             va="center",
             ha="right",
             fontsize=5.8,
@@ -1680,13 +1723,13 @@ def fig12_before_after_bias(bundle: DataBundle) -> Path:
     ax.set_yticks(positions, [""] * len(positions))
     ax.set_ylim(2.95, -0.65)
     ax.set_xlim(0, 1.38)
-    ax.set_xlabel("Composite score (synthetic scale)")
-    ax.set_title("PREVIOUS SYNTHETIC ARTEFACT — not TLC data", loc="left",
+    ax.set_xlabel(L["f12_x_left"])
+    ax.set_title(L["f12_left"], loc="left",
                  fontfamily=cs.SERIF, fontsize=8.0, color=cs.RED, pad=6)
     ax.text(
         0.02,
         2.62,
-        "487,516 generated trips. The old README ranked zone 82 third.",
+        L["f12_note_left"],
         ha="left",
         va="center",
         fontsize=6.2,
@@ -1714,7 +1757,7 @@ def fig12_before_after_bias(bundle: DataBundle) -> Path:
         ax.text(
             row.share * 0.975,
             position,
-            f"{row.total_trips / 1e6:.2f}M trips",
+            L["f12_mtrips"].format(n=f"{row.total_trips / 1e6:.2f}"),
             va="center",
             ha="right",
             fontsize=5.8,
@@ -1734,19 +1777,23 @@ def fig12_before_after_bias(bundle: DataBundle) -> Path:
     ax.set_yticks(positions, [""] * len(positions))
     ax.set_ylim(2.95, -0.65)
     ax.set_xlim(0, float(real["share"].max()) * 1.42)
-    ax.set_xlabel("Share of all real trips (%)")
-    ax.set_title("REAL TLC DATA — top 3 zones by trips", loc="left",
+    ax.set_xlabel(L["f12_x_right"])
+    ax.set_title(L["f12_right"], loc="left",
                  fontfamily=cs.SERIF, fontsize=8.0, color=cs.TEAL, pad=6)
     zone_82 = zones[zones["pu_location_id"] == 82]
     if not zone_82.empty:
         row = zone_82.iloc[0]
         rank = row["rank_eligible"]
-        rank_text = f"{int(rank)}" if pd.notna(rank) else "not ranked"
+        rank_text = f"{int(rank)}" if pd.notna(rank) else "n/a"
         ax.text(
             0.02,
             2.62,
-            f"Zone 82 is real: {row['zone']}, {row['borough']}\n"
-            f"{int(row['total_trips']):,} trips, composite rank {rank_text}.",
+            L["f12_note_right"].format(
+                zone=row["zone"],
+                borough=row["borough"],
+                trips=int(row["total_trips"]),
+                rank=rank_text,
+            ),
             ha="left",
             va="center",
             fontsize=6.2,
@@ -1758,12 +1805,9 @@ def fig12_before_after_bias(bundle: DataBundle) -> Path:
 
     cs.decorate(
         fig,
-        "What the synthetic era got wrong",
-        "Left: retired synthetic ranking (previous README) · Right: real TLC trips, "
-        f"{bundle.window_label}",
-        f"Source: left panel — previous README ranking on a 487,516-row synthetic dataset "
-        f"(documented for provenance, not evidence); right panel — marts/zone_scores.csv. "
-        "The two panels use different units and are not comparable in magnitude.",
+        L["f12_title"],
+        L["f12_sub"].format(window=bundle.window_label),
+        f"{L['source']}: {L['src_bias']}",
         layout=False,
         rect=(0.012, 0.055, 0.995, 0.845),
     )
@@ -1790,16 +1834,21 @@ BUILDERS: dict[str, Callable[[DataBundle], Path]] = {
 }
 
 
-def build_all_figures(bundle: DataBundle | None = None) -> list[Path]:
-    """Render every figure and return the twelve PDF paths in report order."""
+def build_all_figures(bundle: DataBundle | None = None, lang: str = "en") -> list[Path]:
+    """Render every figure for one language and return the twelve PDF paths.
+
+    English goes to ``reports/assets/``, Spanish to ``reports/assets/es/``; the
+    basenames are identical so the LaTeX bodies differ only by ``\\graphicspath``.
+    """
     cs.apply_style()
+    set_language(lang)
     bundle = bundle or load_bundle()
-    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+    OUTDIR.mkdir(parents=True, exist_ok=True)
     outputs: list[Path] = []
     for name in FIGURE_NAMES:
         path = BUILDERS[name](bundle)
         size_kb = path.stat().st_size / 1024
-        print(f"  {name:<28} PDF {size_kb:7.1f} KB   PNG "
+        print(f"  [{lang}] {name:<28} PDF {size_kb:7.1f} KB   PNG "
               f"{path.with_suffix('.png').stat().st_size / 1024:8.1f} KB")
         if size_kb < 5.0:
             raise RuntimeError(f"{path.name} is suspiciously small ({size_kb:.1f} KB)")
@@ -1808,17 +1857,31 @@ def build_all_figures(bundle: DataBundle | None = None) -> list[Path]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point: ``python -m reports.generate_charts``."""
+    """CLI entry point: ``python -m reports.generate_charts --lang both``."""
     argv = list(sys.argv[1:] if argv is None else argv)
     skip_wait = "--skip-wait" in argv
+    lang = "both"
+    for index, token in enumerate(argv):
+        if token == "--lang" and index + 1 < len(argv):
+            lang = argv[index + 1]
+    langs = ["en", "es"] if lang == "both" else [lang]
+    if any(value not in ("en", "es") for value in langs):
+        print("--lang must be one of: en, es, both", file=sys.stderr)
+        return 2
+
     print("NYC TLC executive charts — real-data build")
     bundle = load_bundle(wait=not skip_wait)
     print(
         f"marts: {len(bundle.marts)} files · zone_scores {bundle.status.rows} rows · "
         f"run {bundle.status.manifest_run_id or 'n/a'} · window {bundle.window_label}"
     )
-    outputs = build_all_figures(bundle)
-    print(f"\n{len(outputs)} figures written to {ASSETS_DIR}")
+    total = 0
+    for language in langs:
+        outputs = build_all_figures(bundle, language)
+        total += len(outputs)
+        print(f"\n{len(outputs)} {language} figures written to "
+              f"{ASSETS_DIR if language == 'en' else ASSETS_DIR / 'es'}")
+    print(f"\n{total} figures in total")
     return 0
 
 

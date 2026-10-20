@@ -2,6 +2,9 @@
 \def\DSHBodyMode{1}
 \input{preamble.tex}
 
+% The English edition uses the base figure set.
+\graphicspath{{../../assets/}{../assets/}{assets/}}
+
 \renewcommand{\DSHReportTitle}{<< meta.title >>}
 \renewcommand{\DSHConfidential}{<< meta.classification >>}
 \hypersetup{
@@ -17,7 +20,9 @@
 % ===========================================================================
 % COVER
 % ===========================================================================
-\begin{titlepage}
+% A plain page rather than the `titlepage` environment: `titlepage` resets the
+% page counter to 1 *after* the cover, which made the footer total one short of
+% the real PDF page count. Here the cover is page 1 and LastPage is exact.
 \thispagestyle{empty}
 \vspace*{-24mm}
 \noindent\hspace*{-22mm}%
@@ -73,7 +78,7 @@
 {\sffamily\scriptsize\color{grey}
 Every figure and table in this document is generated from the pipeline artefacts listed above.
 No number is typed by hand: the report fails to build rather than print a stale or invented value.\par}
-\end{titlepage}
+\clearpage
 
 % ===========================================================================
 % 1. EXECUTIVE SUMMARY
@@ -699,10 +704,11 @@ Equivalent make target & \texttt{make build-latex-report}\\
 
 The build is deterministic given the marts: every figure is written to
 \texttt{reports/assets} as a vector PDF and a 300 dpi PNG, and the PDF is
-compiled with tectonic (XeTeX) from the Jinja2-rendered \LaTeX{} bodies. The
-twelve figures are rendered once and keep their internal labels in English so
-that both language editions share the same graphic asset; every figure caption,
-which is the citable text, is fully translated. If the
+compiled with tectonic (XeTeX) from the Jinja2-rendered \LaTeX{} bodies. Each
+edition carries its own figure set --- English here, fully localised Spanish in
+\texttt{reports/assets/es} --- so no reader meets a figure in the other
+language; the Spanish set is built with
+\texttt{python -m reports.generate\_charts --lang es}. If the
 marts are stale the build refuses to start; if the compile fails, the previous
 PDF is not overwritten.
 

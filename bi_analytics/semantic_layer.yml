@@ -1,6 +1,6 @@
 version: 1.0.0
 contract: nyc-tlc-semantic-layer
-generated_at: '2026-10-20T17:37:36.356759+00:00'
+generated_at: '2026-10-20T18:11:56.865739+00:00'
 source_of_truth: data/warehouse/nyc_tlc_dw.duckdb + data/processed/marts/*.csv
 notes:
 - Every metric lists the Power BI measure and/or Tableau calculated field that implements it; the build fails if an implementation is missing.

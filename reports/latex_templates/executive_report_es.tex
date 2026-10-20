@@ -2,6 +2,9 @@
 \def\DSHBodyMode{1}
 \input{preamble.tex}
 
+% The Spanish edition uses its own fully localised figure set.
+\graphicspath{{../../assets/es/}{../assets/es/}{assets/es/}}
+
 \renewcommand{\DSHReportTitle}{<< meta.title >>}
 \renewcommand{\DSHConfidential}{<< meta.classification >>}
 \hypersetup{
@@ -18,7 +21,10 @@
 % ===========================================================================
 % PORTADA
 % ===========================================================================
-\begin{titlepage}
+% Una página normal en lugar del entorno `titlepage`: ese entorno reinicia el
+% contador de página a 1 después de la portada, y por eso el total del pie salía
+% uno por debajo del número real de páginas del PDF. Aquí la portada es la
+% página 1 y LastPage es exacto.
 \thispagestyle{empty}
 \vspace*{-24mm}
 \noindent\hspace*{-22mm}%
@@ -75,7 +81,7 @@
 Todas las figuras y tablas de este documento se generan a partir de los artefactos
 del pipeline enumerados arriba. Ninguna cifra se escribe a mano: el informe falla
 antes de imprimir un valor obsoleto o inventado.\par}
-\end{titlepage}
+\clearpage
 
 % ===========================================================================
 % 1. RESUMEN EJECUTIVO
@@ -728,13 +734,14 @@ Objetivo make equivalente & \texttt{make build-latex-report}\\
 \end{center}
 
 La construcción es determinista dados los martes: cada figura se escribe en
-\texttt{reports/assets} como PDF vectorial y PNG a 300 dpi, y el PDF se compila con
-tectonic (XeTeX) a partir de los cuerpos \LaTeX{} renderizados con Jinja2. Las doce
-figuras se generan una sola vez y conservan sus rótulos internos en inglés —título,
-subtítulo y nota de fuente— para que ambos idiomas compartan el mismo activo
-gráfico; el pie de cada figura, que es el texto que se cita, está íntegramente en
-español. Si los martes están obsoletos la construcción se niega a empezar; si la
-compilación falla, el PDF anterior no se sobrescribe.
+\texttt{reports/assets/es} como PDF vectorial y PNG a 300 dpi, y el PDF se compila
+con tectonic (XeTeX) a partir de los cuerpos \LaTeX{} renderizados con Jinja2. Las
+doce figuras de esta edición están totalmente localizadas al español —título,
+subtítulos de panel, rótulos de ejes, leyendas, anotaciones y nota de fuente— y se
+generan con \texttt{python -m reports.generate\_charts --lang es}; la edición
+inglesa mantiene su propio juego en \texttt{reports/assets}. Si los martes están
+obsoletos la construcción se niega a empezar; si la compilación falla, el PDF
+anterior no se sobrescribe.
 
 \subsection{Registro de supuestos}
 << t_assumptions >>

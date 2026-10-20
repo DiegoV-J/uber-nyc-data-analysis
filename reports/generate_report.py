@@ -1442,6 +1442,47 @@ def verify_pdf(pdf_path: Path, lang: str, expected_trips: int) -> dict[str, Any]
             f"{pdf_path.name}: the total-trips figure {expected} was not found in the extracted "
             "text. The PDF may be stale or the KPI block may have failed to render."
         )
+
+    # "Page x of y" must agree with the real page count; a stale LastPage label
+    # is exactly the kind of quiet lie this engine exists to prevent.
+    footer = re.findall(r"Page\s+(\d+)\s+of\s+(\d+)", text)
+    if not footer:
+        raise RuntimeError(f"{pdf_path.name}: no 'Page x of y' footer found in the extracted text")
+    totals = {int(total) for _, total in footer}
+    if totals != {pages}:
+        raise RuntimeError(
+            f"{pdf_path.name}: footer reports {sorted(totals)} total page(s) but the PDF has "
+            f"{pages}. The LastPage label is stale."
+        )
+
+    # The figures must speak the report's language: a Spanish edition carrying
+    # the English suptitle is the defect this check exists to catch.
+    markers = {
+        "en": ("Where a driver's hour is worth most", "Two platforms, one metered incumbent"),
+        "es": ("Dónde vale más la hora de un conductor", "Dos plataformas, un taxímetro"),
+    }
+    foreign = {
+        "en": ("Dónde vale más la hora de un conductor",),
+        "es": ("Where a driver's hour is worth most", "Two platforms, one metered incumbent"),
+    }
+    for marker in markers[lang]:
+        if re.sub(r"\s+", "", marker) not in flat:
+            raise RuntimeError(
+                f"{pdf_path.name}: expected the {lang.upper()} figure title {marker!r} in the "
+                "extracted text; the localised figure set is missing or stale."
+            )
+    for marker in foreign[lang]:
+        if re.sub(r"\s+", "", marker) in flat:
+            raise RuntimeError(
+                f"{pdf_path.name}: found the foreign figure title {marker!r}; the wrong figure "
+                "set was embedded."
+            )
+    return {
+        "pages": pages,
+        "size_bytes": size,
+        "text_chars": len(text),
+        "footer_total": sorted(totals)[0],
+    }
     return {"pages": pages, "size_bytes": size, "text_chars": len(text)}
 
 
@@ -1469,7 +1510,18 @@ def build_language(
 ) -> Path:
     """Render, compile, verify and publish one language."""
     if not skip_charts:
-        generate_charts.build_all_figures(bundle)
+        generate_charts.build_all_figures(bundle, lang)
+
+    # A language edition must have its own figure set on disk; silently falling
+    # back to the English assets is the defect this build is meant to prevent.
+    figure_dir = ASSETS_DIR if lang == "en" else ASSETS_DIR / lang
+    missing = [name for name in generate_charts.FIGURE_NAMES
+               if not (figure_dir / f"{name}.pdf").exists()]
+    if missing:
+        raise RuntimeError(
+            f"{len(missing)} figure(s) missing from {figure_dir}: {missing[:3]}. "
+            f"Run `python -m reports.generate_charts --lang {lang}` first."
+        )
 
     print(f"[{lang}] rendering LaTeX body")
     tex_path, rendered = render_document(bundle, lang, now)
@@ -1532,7 +1584,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.charts_only:
         cs.apply_style()
         bundle = load_bundle(wait=not args.skip_wait)
-        generate_charts.build_all_figures(bundle)
+        for lang in (["en", "es"] if args.lang == "both" else [args.lang]):
+            generate_charts.build_all_figures(bundle, lang)
         return 0
 
     bundle = load_bundle(wait=not args.skip_wait)
@@ -1544,9 +1597,10 @@ def main(argv: list[str] | None = None) -> int:
 
     languages = ["en", "es"] if args.lang == "both" else [args.lang]
     started = time.monotonic()
-    # Figures are language-neutral: render them once, not once per language.
+    # Each edition carries its own figure set: English in assets/, Spanish in assets/es/.
     if not args.skip_charts:
-        generate_charts.build_all_figures(bundle)
+        for figure_lang in languages:
+            generate_charts.build_all_figures(bundle, figure_lang)
     for lang in languages:
         build_language(
             bundle,
