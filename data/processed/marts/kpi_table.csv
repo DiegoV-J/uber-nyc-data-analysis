@@ -16,7 +16,7 @@ pct_weekend,Weekend Trips,Viajes en Fin de Semana,27.56,%
 pct_airport_pickup,Airport Pickups,Recogidas en Aeropuerto,4.23,%
 pct_manhattan_pickup,Manhattan Pickups,Recogidas en Manhattan,45.02,%
 pct_precipitating,Trips During Precipitation,Viajes con Precipitación,14.18,%
-hvfhv_take_rate,HVFHV Platform Take-Rate,Take-Rate de Plataformas HVFHV,0.2566,ratio
+hvfhv_take_rate,HVFHV Platform Take-Rate,Take-Rate de Plataformas HVFHV,0.2961,ratio
 avg_approach_minutes,Average Approach Time,Tiempo Medio de Aproximación,4.66,min
 median_approach_minutes,Median Approach Time,Tiempo Mediano de Aproximación,3.93,min
 deadhead_share_of_working_time,Measured Approach-Time Share (deadhead lower bound),Proporción Medida de Tiempo de Aproximación (cota inferior del deadhead),0.1699,ratio

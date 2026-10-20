@@ -1,6 +1,6 @@
 {
   "pipeline_version": "2.0.0",
-  "run_id": "20261020T173516-6cacfb",
+  "run_id": "20261020T180824-c620e5",
   "analysis_window": {
     "year": 2025,
     "months": [
@@ -67,7 +67,7 @@
       "payment_type",
       "source_file"
     ],
-    "profile_seconds": 0.93
+    "profile_seconds": 0.89
   },
   "cleaning": {
     "rows_in": 96894803,
@@ -180,7 +180,7 @@
     "contract_errors": [],
     "zero_distance_trips": 216736,
     "unknown_zone_trips": 3715316,
-    "elapsed_seconds": 33.3
+    "elapsed_seconds": 28.06
   },
   "rules_applied": [
     {

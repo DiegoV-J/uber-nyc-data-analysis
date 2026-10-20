@@ -62,7 +62,7 @@ Analysis window: **2025-01-01 → 2025-10-31** (four multi-seasonal months: Janu
 | Average trip duration | 19.18 min |
 | Average trip distance | 4.77 mi |
 | Average speed | 13.23 mph |
-| **HVFHV platform take-rate** | **25.66 %** (Uber 26.19 %, Lyft 24.09 %) |
+| **HVFHV platform take-rate** | **29.61 %** (Uber 30.19 %, Lyft 27.91 %) |
 | **Driver earnings per *working* hour** (deadhead-adjusted) | **USD 54.16** |
 | Driver earnings per *productive* hour | USD 65.25 |
 | **Measured approach-time share** (a *lower bound* on total deadhead) | **16.99 %** |
@@ -123,8 +123,8 @@ the advantage on take-rate is not.
 
 | Platform | Trips | Driver pay (USD) | Gross booking (USD) | **Take-rate** | USD / productive hour |
 |---|--:|--:|--:|--:|--:|
-| Uber | 59,307,934 | 1,220,156,000 | 1,653,086,000 | **26.19 %** | 61.99 |
-| Lyft | 21,788,998 | 428,293,900 | 564,233,100 | **24.09 %** | 58.96 |
+| Uber | 59,307,934 | 1,220,156,000 | 1,653,086,000 | **30.19 %** | 61.99 |
+| Lyft | 21,788,998 | 428,293,900 | 564,233,100 | **27.91 %** | 58.96 |
 | Yellow Medallion | 14,475,413 | 345,398,600 | — (no platform) | n/a | 95.88 |
 
 ---
@@ -260,10 +260,11 @@ analisis proyect/
 │   ├── tableau/                          # generated .twb + GeoJSON + LOD documentation
 │   └── powerbi/                          # PBIP · TMDL · DAX · Power Query M
 ├── reports/                              # LaTeX publishing engine
-│   ├── generate_charts.py                # 12 publication-grade vector figures
+│   ├── generate_charts.py                # 12 vector figures per language (EN + ES)
 │   ├── generate_report.py                # Jinja2 → .tex → tectonic → PDF (EN + ES)
 │   ├── latex_templates/                  # executive_report_en.tex / _es.tex
 │   └── assets/                           # vector PDF + 300 dpi PNG
+│       └── es/                           # localised Spanish set
 ├── tests/                                # pytest suite
 ├── scripts/                              # T-SQL star schema (SQL Server compatibility)
 ├── run_pipeline.py                       # cross-platform orchestrator + DoD verifier
@@ -344,8 +345,23 @@ the `.tex` sources are always emitted even without it).
 Let `take_rate` be defined only for HVFHV trips, using the TLC's own gross-booking definition:
 
 ```
-take_rate = 1 − driver_pay / (base_passenger_fare + congestion_surcharge + airport_fee)
+take_rate = 1 − (driver_pay − tolls) / (base_passenger_fare + congestion_surcharge + airport_fee)
 ```
+
+Two corrections over the naive ratio, both forced by the real data and both guarded by tests:
+
+1. **Tolls are removed from the numerator.** `driver_pay` includes toll reimbursement while the
+   fare base does not, so a toll-heavy trip (JFK → Manhattan through a tunnel) produced a
+   take-rate of −2.6 — a driver "keeping" 260 % of a fare that was mostly toll pass-through.
+2. **A ratio needs a material denominator.** 0.24 % of HVFHV records carry a fare base of a few
+   cents; dividing by it produced −1,408 and poisoned every `AVG(take_rate)` downstream. A trip
+   enters the trip-level column only when the fare base is ≥ USD 5.00 **and** the result falls in
+   [−1, 1]; 99.78 % of trips qualify. The headline figure is a **ratio of sums**, not a mean of
+   per-trip ratios.
+
+The naive version of this formula reports 25.7 %; the corrected one reports **29.6 %**. The naive
+number was not conservative, it was wrong — and the difference is a good illustration of why
+pass-through cash flows must be treated symmetrically.
 
 The deadhead proxy is the **measured** request-to-pickup interval (HVFHV only — Yellow street-hail
 carries no request timestamp, so its approach time is `NULL`, not zero):
@@ -408,10 +424,14 @@ The warehouse itself is a proper star schema (`dim_zone`, `dim_date`, `dim_hour`
 | 🇪🇸 Español | [`reports/NYC_TLC_Informe_Ejecutivo.pdf`](reports/NYC_TLC_Informe_Ejecutivo.pdf) |
 | Sources | [`reports/latex_templates/`](reports/latex_templates/) |
 
-Compiled with **XeTeX via tectonic** from Jinja2-rendered `.tex`, with 12 vector figures
-(choropleth, violins, 24×7 heatmaps, take-rate surface, weather regression, Pareto curve, deadhead
-scatter, retention waterfall, before/after bias comparison). Typeset with `booktabs`,
-`tcolorbox` KPI tiles, `siunitx` numerics and a full nomenclature of every symbol. No FPDF2.
+Compiled with **XeTeX via tectonic** from Jinja2-rendered `.tex`, with **12 vector figures per
+language** (24 assets: choropleth, violins, 24×7 heatmaps, take-rate surface, weather regression,
+Pareto curve, deadhead scatter, vehicle break-even, retention waterfall, before/after bias
+comparison). The figures are **fully localised** — `generate_charts.py` carries a single
+`STRINGS` table and writes `assets/` for English and `assets/es/` for Spanish, and the build
+**fails** if a language's figure set is missing or if the wrong language's titles appear in the
+PDF. Typeset with `booktabs`, `tcolorbox` KPI tiles, `siunitx` numerics and a full nomenclature of
+every symbol. No FPDF2.
 
 ```bash
 python run_pipeline.py build-latex-report          # both languages
@@ -562,7 +582,7 @@ Ventana de análisis: **2025-01-01 → 2025-10-31** (cuatro meses multiestaciona
 | Duración media del viaje | 19,18 min |
 | Distancia media del viaje | 4,77 mi |
 | Velocidad media | 13,23 mph |
-| **Take-rate de plataformas HVFHV** | **25,66 %** (Uber 26,19 %, Lyft 24,09 %) |
+| **Take-rate de plataformas HVFHV** | **29,61 %** (Uber 30,19 %, Lyft 27,91 %) |
 | **Ingreso del conductor por hora *trabajada*** (ajustado por tiempo muerto) | **54,16 USD** |
 | Ingreso por hora *productiva* | 65,25 USD |
 | **Proporción medida de tiempo de aproximación** (cota *inferior* del deadhead total) | **16,99 %** |
@@ -624,8 +644,8 @@ sobreestimada; la ventaja en take-rate no lo está.
 
 | Plataforma | Viajes | Pago al conductor (USD) | Reserva bruta (USD) | **Take-rate** | USD / hora productiva |
 |---|--:|--:|--:|--:|--:|
-| Uber | 59.307.934 | 1.220.156.000 | 1.653.086.000 | **26,19 %** | 61,99 |
-| Lyft | 21.788.998 | 428.293.900 | 564.233.100 | **24,09 %** | 58,96 |
+| Uber | 59.307.934 | 1.220.156.000 | 1.653.086.000 | **30,19 %** | 61,99 |
+| Lyft | 21.788.998 | 428.293.900 | 564.233.100 | **27,91 %** | 58,96 |
 | Medallón amarillo | 14.475.413 | 345.398.600 | — (sin plataforma) | n/a | 95,88 |
 
 ---
@@ -789,7 +809,9 @@ informe ejecutivo en español, con nomenclatura completa de símbolos.
 
 Idéntica a la sección inglesa (§10 y §11): Superset desplegable con `docker compose`, exportación de
 4 dashboards, libro de Tableau `.twb` generado, proyecto Power BI (PBIP/TMDL/DAX/M), capa semántica
-común, y dos informes ejecutivos LaTeX (inglés y español) compilados con XeTeX.
+común, y dos informes ejecutivos LaTeX compilados con XeTeX. Las **12 figuras vectoriales están
+localizadas**: `assets/` para inglés y `assets/es/` para español, y la compilación falla si falta el
+juego del idioma correspondiente o si aparecen títulos en el otro idioma.
 
 | | Archivo |
 |---|---|
