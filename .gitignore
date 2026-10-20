@@ -112,3 +112,4 @@ bi_analytics/superset/.env
 #  Harness mission brief (input artefact, not part of the deliverable)
 # =============================================================================
 mega_prompt_para_harness_multi_agente_nyc_tlc_data_analytics.txt
+/_*.csv
