@@ -24,7 +24,6 @@ import pandas as pd
 from openpyxl import Workbook
 from openpyxl.chart import Reference
 from openpyxl.chart.data_source import AxDataSource, NumData, NumDataSource, NumVal
-from openpyxl.chart.label import DataLabelList
 from openpyxl.chart.legend import Legend
 from openpyxl.chart.marker import Marker
 from openpyxl.chart.series import DataPoint, Series as ChartSeries, SeriesLabel
@@ -1158,9 +1157,6 @@ def _build_pareto(ws: Worksheet, pareto: pd.DataFrame) -> None:
     crossing_series.marker.graphicalProperties = GraphicalProperties(
         solidFill=st.GOLD
     )
-    crossing_series.dLbls = DataLabelList()
-    crossing_series.dLbls.showSerName = True
-    crossing_series.dLbls.showVal = False
     chart.series.append(crossing_series)
     chart.legend = None
     chart.x_axis.scaling.min = 0.0
