@@ -1,0 +1,183 @@
+table PlatformEconomics
+	lineageTag: a08efb96-8e6b-5b78-939d-ec36ca6cd70e
+	description: Unit economics per platform; take rate is null for street hail.
+
+	column platform
+		dataType: string
+		lineageTag: 4d9c03c8-6ed7-5b64-9c0c-915c003fd8c4
+		summarizeBy: none
+		sourceColumn: platform
+
+		annotation SummarizationSetBy = Automatic
+
+	column service_type
+		dataType: string
+		lineageTag: 7951ba0d-c1eb-55ec-8c5c-2780e22ad4ae
+		summarizeBy: none
+		sourceColumn: service_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 677da38c-c445-5507-bcb5-4d28c9be4c36
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column base_fare
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 3ca7b026-80af-54f1-b063-aa53c31521f2
+		summarizeBy: sum
+		sourceColumn: base_fare
+
+		annotation SummarizationSetBy = Automatic
+
+	column tips
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 0243620e-8f29-59e5-bebe-9e62b9e4c2c6
+		summarizeBy: sum
+		sourceColumn: tips
+
+		annotation SummarizationSetBy = Automatic
+
+	column driver_pay
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 33c9dab6-fc1c-5381-93ba-795fd9e5779a
+		summarizeBy: sum
+		sourceColumn: driver_pay
+
+		annotation SummarizationSetBy = Automatic
+
+	column platform_gross
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 83d9a8b8-5ab9-5349-b370-4ce9d50148b0
+		summarizeBy: sum
+		sourceColumn: platform_gross
+
+		annotation SummarizationSetBy = Automatic
+
+	column take_rate
+		dataType: double
+		formatString: 0.0%
+		lineageTag: eab36dc1-6b71-5895-8998-8ad91892a121
+		summarizeBy: none
+		sourceColumn: take_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_revenue_per_min
+		dataType: double
+		formatString: 0.0000
+		lineageTag: 28f8f774-eade-5d91-b103-b00ea0b19ae6
+		summarizeBy: none
+		sourceColumn: avg_revenue_per_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column implied_hourly_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: cc0502f8-b855-553e-a087-562bec7597c7
+		summarizeBy: none
+		sourceColumn: implied_hourly_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_approach_minutes
+		dataType: double
+		formatString: 0.0
+		lineageTag: fd3880b6-d78f-5334-954c-e61fa205175e
+		summarizeBy: none
+		sourceColumn: avg_approach_minutes
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_tip_ratio
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 16a11fc2-78e3-5fec-ab70-aa01464e0508
+		summarizeBy: none
+		sourceColumn: avg_tip_ratio
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Avg Take Rate' = CALCULATE (
+			    DIVIDE (
+			        SUM ( 'PlatformEconomics'[platform_gross] )
+			            - SUM ( 'PlatformEconomics'[driver_pay] ),
+			        SUM ( 'PlatformEconomics'[platform_gross] )
+			    ),
+			    'PlatformEconomics'[service_type] = "hvfhv"
+			)
+		formatString: 0.0%
+		displayFolder: 05 Platform
+		lineageTag: 1b8f8244-c514-5493-a272-6949d55fac86
+		description: Commission retained by platforms, weighted by gross booking so it is not distorted by platform size.
+
+	measure 'Platform Gross Booking' = CALCULATE (
+			    SUM ( 'PlatformEconomics'[platform_gross] ),
+			    'PlatformEconomics'[service_type] = "hvfhv"
+			)
+		formatString: $#,##0
+		displayFolder: 05 Platform
+		lineageTag: ab2ae43d-1743-57db-b01b-24ef67b1f3c1
+		description: Gross booking value behind the take-rate calculation.
+
+	measure 'HVFHV Driver Pay' = CALCULATE (
+			    SUM ( 'PlatformEconomics'[driver_pay] ),
+			    'PlatformEconomics'[service_type] = "hvfhv"
+			)
+		formatString: $#,##0
+		displayFolder: 05 Platform
+		lineageTag: 0c1d7cef-2566-52c7-b098-3f1930f41587
+		description: Driver pay on high-volume for-hire trips only; the honest baseline for the take-rate scenario, because street-hail has no platform.
+
+	measure 'Scenario Driver Pay' = SUMX (
+			    FILTER (
+			        'PlatformEconomics',
+			        'PlatformEconomics'[service_type] = "hvfhv"
+			    ),
+			    'PlatformEconomics'[platform_gross] * ( 1 - [Scenario Take Rate] )
+			)
+		formatString: $#,##0
+		displayFolder: 08 What-If
+		lineageTag: b50719ac-1048-5ead-9056-833569026eae
+		description: Driver pay recomputed as gross booking x (1 - scenario take rate); the counterfactual behind the take-rate policy debate.
+
+	measure 'Scenario Driver Pay Delta' = [Scenario Driver Pay] - [HVFHV Driver Pay]
+		formatString: $#,##0
+		displayFolder: 08 What-If
+		lineageTag: 98f0bcb4-bd23-5e14-937c-75631e4d1a3c
+		description: USD change in driver pay between the scenario and the observed rate.
+
+	partition PlatformEconomics = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("platform_economics.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        platform = type text,
+				        service_type = type text,
+				        trips = Int64.Type,
+				        base_fare = type number,
+				        tips = type number,
+				        driver_pay = type number,
+				        platform_gross = type number,
+				        take_rate = type number,
+				        avg_revenue_per_min = type number,
+				        implied_hourly_usd = type number,
+				        avg_approach_minutes = type number,
+				        avg_tip_ratio = type number
+				    ]
+				    )
+				in
+				    Typed

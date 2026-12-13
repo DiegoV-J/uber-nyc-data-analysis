@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definitionProperties/1.0.0/schema.json",
+  "theme": {
+    "name": "CY24SU10",
+    "version": "5.61.0"
+  },
+  "layoutOptimization": "None",
+  "sections": [
+    {
+      "name": "ExecutiveOverview",
+      "displayName": "Executive Mobility Overview",
+      "visualContainers": []
+    }
+  ]
+}

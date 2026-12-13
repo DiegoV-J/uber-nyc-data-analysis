@@ -1,0 +1,1236 @@
+<?xml version='1.0' encoding='utf-8'?>
+<workbook generated_at="2026-10-20T18:11:56.865739+00:00" original-version="18.1" source-build="2024.1.0 (20241.24.0104.1543)" source-platform="win" version="18.1">
+  <preferences>
+    <preference name="ui.locale" value="en_US" />
+  </preferences>
+  <datasources>
+    <datasource caption="NYC TLC Warehouse" inline="true" name="federated.nyc_tlc_warehouse" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="NYC TLC Warehouse" name="textscan.nyc_tlc_warehouse">
+            <connection class="textscan" directory="C:\Users\diego\Downloads\analisis proyect\data\processed\marts" filename="zone_scores.csv" server="" />
+          </named-connection>
+        </named-connections>
+        <relation connection="textscan.nyc_tlc_warehouse" name="zone_scores.csv" table="[zone_scores#csv]" type="table">
+          <columns character-set="UTF-8" header="yes" separator=",">
+            <column datatype="integer" name="pu_location_id" ordinal="0" />
+            <column datatype="string" name="zone" ordinal="1" />
+            <column datatype="string" name="borough" ordinal="2" />
+            <column datatype="real" name="total_trips" ordinal="3" />
+            <column datatype="real" name="driver_pay_total" ordinal="4" />
+            <column datatype="real" name="tips_total" ordinal="5" />
+            <column datatype="real" name="trip_minutes_total" ordinal="6" />
+            <column datatype="real" name="trip_miles_total" ordinal="7" />
+            <column datatype="real" name="avg_driver_pay" ordinal="8" />
+            <column datatype="real" name="avg_fare" ordinal="9" />
+            <column datatype="real" name="avg_revenue_per_min" ordinal="10" />
+            <column datatype="real" name="avg_revenue_per_mile" ordinal="11" />
+            <column datatype="real" name="avg_tip_ratio" ordinal="12" />
+            <column datatype="real" name="avg_speed_mph" ordinal="13" />
+            <column datatype="real" name="median_duration_mins" ordinal="14" />
+            <column datatype="real" name="p75_fare" ordinal="15" />
+            <column datatype="real" name="std_revenue_per_min" ordinal="16" />
+            <column datatype="real" name="expected_deadhead_mins" ordinal="17" />
+            <column datatype="real" name="p_no_trip_within_10min" ordinal="18" />
+            <column datatype="real" name="p90_approach_mins" ordinal="19" />
+            <column datatype="real" name="pickups_per_hour" ordinal="20" />
+            <column datatype="integer" name="wait_rank" ordinal="21" />
+            <column datatype="real" name="base_pay_total" ordinal="22" />
+            <column datatype="real" name="demand_density_factor" ordinal="23" />
+            <column datatype="real" name="earnings_per_working_min" ordinal="24" />
+            <column datatype="real" name="earnings_per_working_hour" ordinal="25" />
+            <column datatype="real" name="composite_score" ordinal="26" />
+            <column datatype="real" name="zone_rank" ordinal="27" />
+            <column datatype="boolean" name="is_nyc_zone" ordinal="28" />
+            <column datatype="boolean" name="eligible_for_ranking" ordinal="29" />
+            <column datatype="string" name="rank_eligible" ordinal="30" />
+          </columns>
+        </relation>
+        <metadata-records>
+          <metadata-record class="column">
+            <remote-name>pu_location_id</remote-name>
+            <remote-type>5</remote-type>
+            <local-name>[pu_location_id]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>pu_location_id</remote-alias>
+            <ordinal>0</ordinal>
+            <local-type>integer</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>zone</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[zone]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>zone</remote-alias>
+            <ordinal>1</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>borough</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[borough]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>borough</remote-alias>
+            <ordinal>2</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>total_trips</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[total_trips]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>total_trips</remote-alias>
+            <ordinal>3</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>driver_pay_total</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[driver_pay_total]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>driver_pay_total</remote-alias>
+            <ordinal>4</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>tips_total</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[tips_total]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>tips_total</remote-alias>
+            <ordinal>5</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>trip_minutes_total</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[trip_minutes_total]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>trip_minutes_total</remote-alias>
+            <ordinal>6</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>trip_miles_total</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[trip_miles_total]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>trip_miles_total</remote-alias>
+            <ordinal>7</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_driver_pay</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_driver_pay]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_driver_pay</remote-alias>
+            <ordinal>8</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_fare</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_fare]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_fare</remote-alias>
+            <ordinal>9</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_revenue_per_min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_revenue_per_min]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_revenue_per_min</remote-alias>
+            <ordinal>10</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_revenue_per_mile</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_revenue_per_mile]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_revenue_per_mile</remote-alias>
+            <ordinal>11</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_tip_ratio</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_tip_ratio]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_tip_ratio</remote-alias>
+            <ordinal>12</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_speed_mph</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_speed_mph]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>avg_speed_mph</remote-alias>
+            <ordinal>13</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>median_duration_mins</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[median_duration_mins]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>median_duration_mins</remote-alias>
+            <ordinal>14</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>p75_fare</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[p75_fare]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>p75_fare</remote-alias>
+            <ordinal>15</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>std_revenue_per_min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[std_revenue_per_min]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>std_revenue_per_min</remote-alias>
+            <ordinal>16</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>expected_deadhead_mins</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[expected_deadhead_mins]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>expected_deadhead_mins</remote-alias>
+            <ordinal>17</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>p_no_trip_within_10min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[p_no_trip_within_10min]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>p_no_trip_within_10min</remote-alias>
+            <ordinal>18</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>p90_approach_mins</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[p90_approach_mins]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>p90_approach_mins</remote-alias>
+            <ordinal>19</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>pickups_per_hour</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[pickups_per_hour]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>pickups_per_hour</remote-alias>
+            <ordinal>20</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>wait_rank</remote-name>
+            <remote-type>5</remote-type>
+            <local-name>[wait_rank]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>wait_rank</remote-alias>
+            <ordinal>21</ordinal>
+            <local-type>integer</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>base_pay_total</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[base_pay_total]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>base_pay_total</remote-alias>
+            <ordinal>22</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>demand_density_factor</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[demand_density_factor]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>demand_density_factor</remote-alias>
+            <ordinal>23</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>earnings_per_working_min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[earnings_per_working_min]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>earnings_per_working_min</remote-alias>
+            <ordinal>24</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>earnings_per_working_hour</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[earnings_per_working_hour]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>earnings_per_working_hour</remote-alias>
+            <ordinal>25</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>composite_score</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[composite_score]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>composite_score</remote-alias>
+            <ordinal>26</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>zone_rank</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[zone_rank]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>zone_rank</remote-alias>
+            <ordinal>27</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>is_nyc_zone</remote-name>
+            <remote-type>11</remote-type>
+            <local-name>[is_nyc_zone]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>is_nyc_zone</remote-alias>
+            <ordinal>28</ordinal>
+            <local-type>boolean</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>eligible_for_ranking</remote-name>
+            <remote-type>11</remote-type>
+            <local-name>[eligible_for_ranking]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>eligible_for_ranking</remote-alias>
+            <ordinal>29</ordinal>
+            <local-type>boolean</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>rank_eligible</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[rank_eligible]</local-name>
+            <parent-name>[zone_scores.csv]</parent-name>
+            <remote-alias>rank_eligible</remote-alias>
+            <ordinal>30</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype="integer" name="[pu_location_id]" role="dimension" type="nominal" />
+      <column datatype="string" name="[zone]" role="dimension" type="nominal" />
+      <column datatype="string" name="[borough]" role="dimension" type="nominal" />
+      <column datatype="real" name="[total_trips]" role="measure" type="quantitative" />
+      <column datatype="real" name="[driver_pay_total]" role="measure" type="quantitative" />
+      <column datatype="real" name="[tips_total]" role="measure" type="quantitative" />
+      <column datatype="real" name="[trip_minutes_total]" role="measure" type="quantitative" />
+      <column datatype="real" name="[trip_miles_total]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_driver_pay]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_fare]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_revenue_per_min]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_revenue_per_mile]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[avg_tip_ratio]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_speed_mph]" role="measure" type="quantitative" />
+      <column datatype="real" name="[median_duration_mins]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[p75_fare]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[std_revenue_per_min]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[expected_deadhead_mins]" role="measure" type="quantitative" />
+      <column datatype="real" name="[p_no_trip_within_10min]" role="measure" type="quantitative" />
+      <column datatype="real" name="[p90_approach_mins]" role="measure" type="quantitative" />
+      <column datatype="real" name="[pickups_per_hour]" role="measure" type="quantitative" />
+      <column datatype="integer" name="[wait_rank]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[base_pay_total]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[demand_density_factor]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[earnings_per_working_min]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[earnings_per_working_hour]" role="measure" type="quantitative" />
+      <column datatype="real" name="[composite_score]" role="measure" type="quantitative" />
+      <column datatype="real" name="[zone_rank]" role="measure" type="quantitative" />
+      <column datatype="boolean" name="[is_nyc_zone]" role="dimension" type="nominal" />
+      <column datatype="boolean" name="[eligible_for_ranking]" role="dimension" type="nominal" />
+      <column datatype="string" name="[rank_eligible]" role="dimension" type="nominal" />
+      <extract count="-1" enabled="false" units="records" />
+      <column caption="Passenger-On-Board Share (approach proxy)" datatype="real" name="[Calculation_PassengerOnBoardShareapproachproxy]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM([trip_minutes_total]) / (SUM([trip_minutes_total]) + SUM([expected_deadhead_mins] * [total_trips]))" />
+      </column>
+      <column caption="Revenue per Mile" datatype="real" name="[Calculation_RevenueperMile]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM([driver_pay_total]) / SUM([trip_miles_total])" />
+      </column>
+      <column caption="Take-Home per Trip" datatype="real" name="[Calculation_TakeHomeperTrip]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM([driver_pay_total]) / SUM([total_trips])" />
+      </column>
+      <column caption="Wage Gap to Target" datatype="real" name="[Calculation_WageGaptoTarget]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[earnings_per_working_hour] - [Minimum Hourly Wage]" />
+      </column>
+      <column caption="Tip Band" datatype="string" name="[Calculation_TipBand]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="IF [avg_tip_ratio] &gt;= 0.10 THEN &quot;High (&gt;=10%)&quot; ELSEIF [avg_tip_ratio] &gt;= 0.05 THEN &quot;Medium (5-10%)&quot; ELSE &quot;Low (&lt;5%)&quot; END" />
+      </column>
+      <column caption="Rank Eligible Flag" datatype="string" name="[Calculation_RankEligibleFlag]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="IF [eligible_for_ranking] = TRUE THEN &quot;Ranked&quot; ELSE &quot;Excluded&quot; END" />
+      </column>
+      <column caption="Share of Citywide Driver Pay" datatype="real" name="[Calculation_ShareofCitywideDriverPay]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM([driver_pay_total]) / { FIXED : SUM([driver_pay_total]) }" />
+      </column>
+      <column caption="Share of Borough Revenue" datatype="real" name="[Calculation_ShareofBoroughRevenue]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="SUM([driver_pay_total]) / { FIXED [borough] : SUM([driver_pay_total]) }" />
+      </column>
+      <column caption="Borough Avg Zone Pay" datatype="real" name="[Calculation_BoroughAvgZonePay]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="{ FIXED [borough] : AVG([avg_driver_pay]) }" />
+      </column>
+      <column caption="Pay Premium vs Borough" datatype="real" name="[Calculation_PayPremiumvsBorough]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[avg_driver_pay] / [Calculation_BoroughAvgZonePay]" />
+      </column>
+      <column caption="Borough Avg Pay (INCLUDE)" datatype="real" name="[Calculation_BoroughAvgPayINCLUDE]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="{ INCLUDE [borough] : AVG([avg_driver_pay]) }" />
+      </column>
+      <column caption="Zone Revenue Rank" datatype="integer" name="[Calculation_ZoneRevenueRank]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="RANK(SUM([driver_pay_total]))" />
+      </column>
+      <column caption="Cumulative Revenue Share" datatype="real" name="[Calculation_CumulativeRevenueShare]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="RUNNING_SUM(SUM([driver_pay_total])) / TOTAL(SUM([driver_pay_total]))" />
+      </column>
+    </datasource>
+    <datasource caption="NYC TLC Demand Heatmap" inline="true" name="federated.nyc_tlc_heatmap" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="NYC TLC Demand Heatmap" name="textscan.nyc_tlc_heatmap">
+            <connection class="textscan" directory="C:\Users\diego\Downloads\analisis proyect\data\processed\marts" filename="heatmap_dow_hour.csv" server="" />
+          </named-connection>
+        </named-connections>
+        <relation connection="textscan.nyc_tlc_heatmap" name="heatmap_dow_hour.csv" table="[heatmap_dow_hour#csv]" type="table">
+          <columns character-set="UTF-8" header="yes" separator=",">
+            <column datatype="integer" name="pickup_dow" ordinal="0" />
+            <column datatype="string" name="day_name" ordinal="1" />
+            <column datatype="integer" name="pickup_hour" ordinal="2" />
+            <column datatype="real" name="trips" ordinal="3" />
+            <column datatype="real" name="avg_speed_mph" ordinal="4" />
+            <column datatype="real" name="avg_revenue_per_min" ordinal="5" />
+            <column datatype="real" name="implied_hourly_usd" ordinal="6" />
+            <column datatype="real" name="avg_duration_mins" ordinal="7" />
+          </columns>
+        </relation>
+        <metadata-records>
+          <metadata-record class="column">
+            <remote-name>pickup_dow</remote-name>
+            <remote-type>5</remote-type>
+            <local-name>[pickup_dow]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>pickup_dow</remote-alias>
+            <ordinal>0</ordinal>
+            <local-type>integer</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>day_name</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[day_name]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>day_name</remote-alias>
+            <ordinal>1</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>pickup_hour</remote-name>
+            <remote-type>5</remote-type>
+            <local-name>[pickup_hour]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>pickup_hour</remote-alias>
+            <ordinal>2</ordinal>
+            <local-type>integer</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>trips</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[trips]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>trips</remote-alias>
+            <ordinal>3</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_speed_mph</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_speed_mph]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>avg_speed_mph</remote-alias>
+            <ordinal>4</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_revenue_per_min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_revenue_per_min]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>avg_revenue_per_min</remote-alias>
+            <ordinal>5</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>implied_hourly_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[implied_hourly_usd]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>implied_hourly_usd</remote-alias>
+            <ordinal>6</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_duration_mins</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_duration_mins]</local-name>
+            <parent-name>[heatmap_dow_hour.csv]</parent-name>
+            <remote-alias>avg_duration_mins</remote-alias>
+            <ordinal>7</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype="integer" name="[pickup_dow]" role="dimension" type="nominal" />
+      <column datatype="string" name="[day_name]" role="dimension" type="nominal" />
+      <column datatype="integer" name="[pickup_hour]" role="dimension" type="nominal" />
+      <column datatype="real" name="[trips]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_speed_mph]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_revenue_per_min]" role="measure" type="quantitative" />
+      <column datatype="real" name="[implied_hourly_usd]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_duration_mins]" role="measure" type="quantitative" />
+      <extract count="-1" enabled="false" units="records" />
+      <column caption="Weekend Flag" datatype="string" name="[Calculation_WeekendFlag]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="IF [pickup_dow] &gt;= 5 THEN &quot;Weekend&quot; ELSE &quot;Weekday&quot; END" />
+      </column>
+      <column caption="Hour Label" datatype="string" name="[Calculation_HourLabel]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="STR([pickup_hour]) + &quot;:00&quot;" />
+      </column>
+    </datasource>
+    <datasource caption="NYC TLC Platform Economics" inline="true" name="federated.nyc_tlc_platform" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="NYC TLC Platform Economics" name="textscan.nyc_tlc_platform">
+            <connection class="textscan" directory="C:\Users\diego\Downloads\analisis proyect\data\processed\marts" filename="platform_economics.csv" server="" />
+          </named-connection>
+        </named-connections>
+        <relation connection="textscan.nyc_tlc_platform" name="platform_economics.csv" table="[platform_economics#csv]" type="table">
+          <columns character-set="UTF-8" header="yes" separator=",">
+            <column datatype="string" name="platform" ordinal="0" />
+            <column datatype="string" name="service_type" ordinal="1" />
+            <column datatype="real" name="trips" ordinal="2" />
+            <column datatype="real" name="base_fare" ordinal="3" />
+            <column datatype="real" name="tips" ordinal="4" />
+            <column datatype="real" name="driver_pay" ordinal="5" />
+            <column datatype="real" name="platform_gross" ordinal="6" />
+            <column datatype="real" name="take_rate" ordinal="7" />
+            <column datatype="real" name="avg_revenue_per_min" ordinal="8" />
+            <column datatype="real" name="implied_hourly_usd" ordinal="9" />
+            <column datatype="real" name="avg_duration_mins" ordinal="10" />
+            <column datatype="real" name="avg_distance_miles" ordinal="11" />
+            <column datatype="real" name="avg_tip_ratio" ordinal="12" />
+            <column datatype="real" name="avg_approach_minutes" ordinal="13" />
+          </columns>
+        </relation>
+        <metadata-records>
+          <metadata-record class="column">
+            <remote-name>platform</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[platform]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>platform</remote-alias>
+            <ordinal>0</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>service_type</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[service_type]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>service_type</remote-alias>
+            <ordinal>1</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>trips</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[trips]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>trips</remote-alias>
+            <ordinal>2</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>base_fare</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[base_fare]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>base_fare</remote-alias>
+            <ordinal>3</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>tips</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[tips]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>tips</remote-alias>
+            <ordinal>4</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>driver_pay</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[driver_pay]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>driver_pay</remote-alias>
+            <ordinal>5</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>platform_gross</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[platform_gross]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>platform_gross</remote-alias>
+            <ordinal>6</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>take_rate</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[take_rate]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>take_rate</remote-alias>
+            <ordinal>7</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_revenue_per_min</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_revenue_per_min]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>avg_revenue_per_min</remote-alias>
+            <ordinal>8</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>implied_hourly_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[implied_hourly_usd]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>implied_hourly_usd</remote-alias>
+            <ordinal>9</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_duration_mins</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_duration_mins]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>avg_duration_mins</remote-alias>
+            <ordinal>10</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_distance_miles</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_distance_miles]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>avg_distance_miles</remote-alias>
+            <ordinal>11</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_tip_ratio</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_tip_ratio]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>avg_tip_ratio</remote-alias>
+            <ordinal>12</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>avg_approach_minutes</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[avg_approach_minutes]</local-name>
+            <parent-name>[platform_economics.csv]</parent-name>
+            <remote-alias>avg_approach_minutes</remote-alias>
+            <ordinal>13</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype="string" name="[platform]" role="dimension" type="nominal" />
+      <column datatype="string" name="[service_type]" role="dimension" type="nominal" />
+      <column datatype="real" name="[trips]" role="measure" type="quantitative" />
+      <column datatype="real" name="[base_fare]" role="measure" type="quantitative" />
+      <column datatype="real" name="[tips]" role="measure" type="quantitative" />
+      <column datatype="real" name="[driver_pay]" role="measure" type="quantitative" />
+      <column datatype="real" name="[platform_gross]" role="measure" type="quantitative" />
+      <column datatype="real" name="[take_rate]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_revenue_per_min]" role="measure" type="quantitative" />
+      <column datatype="real" name="[implied_hourly_usd]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_duration_mins]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_distance_miles]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_tip_ratio]" role="measure" type="quantitative" />
+      <column datatype="real" name="[avg_approach_minutes]" role="measure" type="quantitative" />
+      <extract count="-1" enabled="false" units="records" />
+      <column caption="Take Rate %" datatype="real" name="[Calculation_TakeRate]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="IF ISNULL([take_rate]) THEN NULL ELSE [take_rate] * 100 END" />
+      </column>
+      <column caption="Take-Rate Band" datatype="string" name="[Calculation_TakeRateBand]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="IF ISNULL([take_rate]) THEN &quot;Street-hail (no platform)&quot; ELSEIF [take_rate] &gt;= 0.25 THEN &quot;&gt;= 25%&quot; ELSE &quot;&lt; 25%&quot; END" />
+      </column>
+    </datasource>
+    <datasource caption="NYC TLC Take-Rate Sensitivity" inline="true" name="federated.nyc_tlc_sensitivity" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="NYC TLC Take-Rate Sensitivity" name="textscan.nyc_tlc_sensitivity">
+            <connection class="textscan" directory="C:\Users\diego\Downloads\analisis proyect\data\processed\marts" filename="take_rate_sensitivity.csv" server="" />
+          </named-connection>
+        </named-connections>
+        <relation connection="textscan.nyc_tlc_sensitivity" name="take_rate_sensitivity.csv" table="[take_rate_sensitivity#csv]" type="table">
+          <columns character-set="UTF-8" header="yes" separator=",">
+            <column datatype="real" name="take_rate" ordinal="0" />
+            <column datatype="real" name="utilisation" ordinal="1" />
+            <column datatype="real" name="gross_booking_per_hour_usd" ordinal="2" />
+            <column datatype="real" name="driver_gross_per_hour_usd" ordinal="3" />
+            <column datatype="real" name="vehicle_variable_cost_per_hour_usd" ordinal="4" />
+            <column datatype="real" name="net_hourly_usd" ordinal="5" />
+            <column datatype="real" name="net_weekly_40h_usd" ordinal="6" />
+          </columns>
+        </relation>
+        <metadata-records>
+          <metadata-record class="column">
+            <remote-name>take_rate</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[take_rate]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>take_rate</remote-alias>
+            <ordinal>0</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>utilisation</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[utilisation]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>utilisation</remote-alias>
+            <ordinal>1</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>gross_booking_per_hour_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[gross_booking_per_hour_usd]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>gross_booking_per_hour_usd</remote-alias>
+            <ordinal>2</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>driver_gross_per_hour_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[driver_gross_per_hour_usd]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>driver_gross_per_hour_usd</remote-alias>
+            <ordinal>3</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>vehicle_variable_cost_per_hour_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[vehicle_variable_cost_per_hour_usd]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>vehicle_variable_cost_per_hour_usd</remote-alias>
+            <ordinal>4</ordinal>
+            <local-type>real</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>net_hourly_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[net_hourly_usd]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>net_hourly_usd</remote-alias>
+            <ordinal>5</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>net_weekly_40h_usd</remote-name>
+            <remote-type>131</remote-type>
+            <local-name>[net_weekly_40h_usd]</local-name>
+            <parent-name>[take_rate_sensitivity.csv]</parent-name>
+            <remote-alias>net_weekly_40h_usd</remote-alias>
+            <ordinal>6</ordinal>
+            <local-type>real</local-type>
+            <aggregation>Sum</aggregation>
+            <contains-null>true</contains-null>
+          </metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype="real" name="[take_rate]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[utilisation]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[gross_booking_per_hour_usd]" role="measure" type="quantitative" />
+      <column datatype="real" name="[driver_gross_per_hour_usd]" role="measure" type="quantitative" />
+      <column datatype="real" name="[vehicle_variable_cost_per_hour_usd]" role="dimension" type="quantitative" />
+      <column datatype="real" name="[net_hourly_usd]" role="measure" type="quantitative" />
+      <column datatype="real" name="[net_weekly_40h_usd]" role="measure" type="quantitative" />
+      <extract count="-1" enabled="false" units="records" />
+      <column caption="Utilisation Band" datatype="string" name="[Calculation_UtilisationBand]" role="dimension" type="nominal">
+        <calculation class="tableau" formula="STR(INT([utilisation] * 100)) + &quot;% utilised&quot;" />
+      </column>
+      <column caption="Annual Net Income at 40h" datatype="real" name="[Calculation_AnnualNetIncomeat40h]" role="measure" type="quantitative">
+        <calculation class="tableau" formula="[net_hourly_usd] * 40 * 52" />
+      </column>
+    </datasource>
+    <datasource caption="NYC TLC Zone Geometry (GeoJSON)" inline="true" name="federated.nyc_tlc_zone_geometry" version="18.1">
+      <connection class="federated">
+        <named-connections>
+          <named-connection caption="taxi_zones.geojson" name="spatial.nyc_tlc_zones">
+            <connection class="spatial" directory="C:\Users\diego\Downloads\analisis proyect\bi_analytics\tableau" filename="taxi_zones.geojson" server="" />
+          </named-connection>
+        </named-connections>
+        <relation connection="spatial.nyc_tlc_zones" name="taxi_zones.geojson" table="[taxi_zones#geojson]" type="table">
+          <columns character-set="UTF-8" header="yes" separator=",">
+            <column datatype="integer" name="LocationID" ordinal="0" />
+            <column datatype="string" name="zone" ordinal="1" />
+            <column datatype="string" name="borough" ordinal="2" />
+            <column datatype="string" name="geometry" ordinal="3" />
+          </columns>
+        </relation>
+        <metadata-records>
+          <metadata-record class="column">
+            <remote-name>LocationID</remote-name>
+            <remote-type>5</remote-type>
+            <local-name>[LocationID]</local-name>
+            <parent-name>[taxi_zones.geojson]</parent-name>
+            <remote-alias>LocationID</remote-alias>
+            <ordinal>0</ordinal>
+            <local-type>integer</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>zone</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[zone]</local-name>
+            <parent-name>[taxi_zones.geojson]</parent-name>
+            <remote-alias>zone</remote-alias>
+            <ordinal>1</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>borough</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[borough]</local-name>
+            <parent-name>[taxi_zones.geojson]</parent-name>
+            <remote-alias>borough</remote-alias>
+            <ordinal>2</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+          <metadata-record class="column">
+            <remote-name>geometry</remote-name>
+            <remote-type>129</remote-type>
+            <local-name>[geometry]</local-name>
+            <parent-name>[taxi_zones.geojson]</parent-name>
+            <remote-alias>geometry</remote-alias>
+            <ordinal>3</ordinal>
+            <local-type>string</local-type>
+            <contains-null>true</contains-null>
+          </metadata-record>
+        </metadata-records>
+      </connection>
+      <column datatype="integer" name="[LocationID]" role="dimension" type="nominal" />
+      <column datatype="string" name="[zone]" role="dimension" type="nominal" />
+      <column datatype="string" name="[borough]" role="dimension" type="nominal" />
+      <column datatype="string" name="[geometry]" role="dimension" type="nominal" />
+    </datasource>
+    <datasource hasconnection="false" inline="true" name="Parameters" version="18.1">
+      <column caption="Minimum Hourly Wage" datatype="real" name="[Minimum Hourly Wage]" param-domain-type="range" role="measure" type="quantitative" value="25">
+        <range granularity="1" max="60" min="10" />
+      </column>
+    </datasource>
+  </datasources>
+  <worksheets>
+    <worksheet name="Zone Ranking">
+      <layout-options />
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="NYC TLC Warehouse" name="federated.nyc_tlc_warehouse" />
+          </datasources>
+          <datasource-dependencies datasource="federated.nyc_tlc_warehouse">
+            <column datatype="string" name="[zone]" role="dimension" type="nominal" />
+            <column-instance column="[zone]" derivation="None" name="[none:zone:nk]" pivot="key" type="nominal" />
+            <column datatype="real" name="[earnings_per_working_hour]" role="measure" type="quantitative" />
+            <column-instance column="[earnings_per_working_hour]" derivation="Sum" name="[sum:earnings_per_working_hour:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[driver_pay_total]" role="measure" type="quantitative" />
+            <column-instance column="[driver_pay_total]" derivation="Sum" name="[sum:driver_pay_total:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[expected_deadhead_mins]" role="measure" type="quantitative" />
+            <column-instance column="[expected_deadhead_mins]" derivation="Sum" name="[sum:expected_deadhead_mins:qk]" pivot="key" type="quantitative" />
+            <column datatype="boolean" name="[is_nyc_zone]" role="dimension" type="nominal" />
+            <column-instance column="[is_nyc_zone]" derivation="None" name="[none:is_nyc_zone:nk]" pivot="key" type="nominal" />
+            <column datatype="boolean" name="[eligible_for_ranking]" role="dimension" type="nominal" />
+            <column-instance column="[eligible_for_ranking]" derivation="None" name="[none:eligible_for_ranking:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[none:is_nyc_zone:nk]">
+            <groupfilter function="member" level="[none:is_nyc_zone:nk]" member="true" />
+          </filter>
+          <filter class="categorical" column="[none:eligible_for_ranking:nk]">
+            <groupfilter function="member" level="[none:eligible_for_ranking:nk]" member="true" />
+          </filter>
+          <sort class="computed" column="[none:zone:nk]" direction="DESC" using="[sum:earnings_per_working_hour:qk]" />
+          <slices />
+        </view>
+        <style />
+        <panes>
+          <pane id="0">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Bar" />
+            <encodings>
+              <color column="[sum:earnings_per_working_hour:qk]" />
+              <tooltip column="[sum:driver_pay_total:qk]" />
+              <tooltip column="[sum:expected_deadhead_mins:qk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[none:zone:nk]</rows>
+        <cols>[sum:earnings_per_working_hour:qk]</cols>
+      </table>
+      <title>
+        <formatted-text>
+          <run>Horizontal zone ranking by driver earnings per working hour.</run>
+        </formatted-text>
+      </title>
+    </worksheet>
+    <worksheet name="Zone Profitability Map">
+      <layout-options />
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="NYC TLC Warehouse" name="federated.nyc_tlc_warehouse" />
+            <datasource caption="NYC TLC Zone Geometry (GeoJSON)" name="federated.nyc_tlc_zone_geometry" />
+          </datasources>
+          <datasource-dependencies datasource="federated.nyc_tlc_warehouse">
+            <column datatype="string" name="[zone]" role="dimension" type="nominal" />
+            <column-instance column="[zone]" derivation="None" name="[none:zone:nk]" pivot="key" type="nominal" />
+            <column datatype="real" name="[earnings_per_working_hour]" role="measure" type="quantitative" />
+            <column-instance column="[earnings_per_working_hour]" derivation="Sum" name="[sum:earnings_per_working_hour:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[total_trips]" role="measure" type="quantitative" />
+            <column-instance column="[total_trips]" derivation="Sum" name="[sum:total_trips:qk]" pivot="key" type="quantitative" />
+            <column datatype="boolean" name="[is_nyc_zone]" role="dimension" type="nominal" />
+            <column-instance column="[is_nyc_zone]" derivation="None" name="[none:is_nyc_zone:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <datasource-dependencies datasource="federated.nyc_tlc_zone_geometry">
+            <column datatype="integer" name="[LocationID]" role="dimension" type="nominal" />
+            <column datatype="string" name="[zone]" role="dimension" type="nominal" />
+            <column datatype="string" name="[borough]" role="dimension" type="nominal" />
+            <column datatype="string" name="[geometry]" role="dimension" type="nominal" />
+          </datasource-dependencies>
+          <filter class="categorical" column="[none:is_nyc_zone:nk]">
+            <groupfilter function="member" level="[none:is_nyc_zone:nk]" member="true" />
+          </filter>
+          <slices />
+        </view>
+        <style />
+        <panes>
+          <pane id="0">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Map" />
+            <encodings>
+              <color column="[sum:earnings_per_working_hour:qk]" />
+              <lod column="[none:zone:nk]" />
+              <tooltip column="[sum:total_trips:qk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows />
+        <cols />
+      </table>
+      <title>
+        <formatted-text>
+          <run>Filled zone map coloured by earnings per working hour.</run>
+        </formatted-text>
+      </title>
+    </worksheet>
+    <worksheet name="Demand &amp; Revenue Heatmap">
+      <layout-options />
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="NYC TLC Demand Heatmap" name="federated.nyc_tlc_heatmap" />
+          </datasources>
+          <datasource-dependencies datasource="federated.nyc_tlc_heatmap">
+            <column datatype="string" name="[day_name]" role="dimension" type="nominal" />
+            <column-instance column="[day_name]" derivation="None" name="[none:day_name:nk]" pivot="key" type="nominal" />
+            <column datatype="integer" name="[pickup_hour]" role="dimension" type="nominal" />
+            <column-instance column="[pickup_hour]" derivation="None" name="[none:pickup_hour:nk]" pivot="key" type="nominal" />
+            <column datatype="real" name="[avg_revenue_per_min]" role="measure" type="quantitative" />
+            <column-instance column="[avg_revenue_per_min]" derivation="Avg" name="[avg:avg_revenue_per_min:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[trips]" role="measure" type="quantitative" />
+            <column-instance column="[trips]" derivation="Sum" name="[sum:trips:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[implied_hourly_usd]" role="measure" type="quantitative" />
+            <column-instance column="[implied_hourly_usd]" derivation="Avg" name="[avg:implied_hourly_usd:qk]" pivot="key" type="quantitative" />
+          </datasource-dependencies>
+          <slices />
+        </view>
+        <style />
+        <panes>
+          <pane id="0">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Square" />
+            <encodings>
+              <color column="[avg:avg_revenue_per_min:qk]" />
+              <tooltip column="[sum:trips:qk]" />
+              <tooltip column="[avg:implied_hourly_usd:qk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[none:day_name:nk]</rows>
+        <cols>[none:pickup_hour:nk]</cols>
+      </table>
+      <title>
+        <formatted-text>
+          <run>24x7 demand grid: day of week x hour of day, revenue per minute.</run>
+        </formatted-text>
+      </title>
+    </worksheet>
+    <worksheet name="Take-Rate vs Net Hourly">
+      <layout-options />
+      <table>
+        <view>
+          <datasources>
+            <datasource caption="NYC TLC Take-Rate Sensitivity" name="federated.nyc_tlc_sensitivity" />
+          </datasources>
+          <datasource-dependencies datasource="federated.nyc_tlc_sensitivity">
+            <column datatype="real" name="[take_rate]" role="dimension" type="quantitative" />
+            <column-instance column="[take_rate]" derivation="None" name="[none:take_rate:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[utilisation]" role="dimension" type="quantitative" />
+            <column-instance column="[utilisation]" derivation="None" name="[none:utilisation:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[net_hourly_usd]" role="measure" type="quantitative" />
+            <column-instance column="[net_hourly_usd]" derivation="Avg" name="[avg:net_hourly_usd:qk]" pivot="key" type="quantitative" />
+            <column datatype="real" name="[net_weekly_40h_usd]" role="measure" type="quantitative" />
+            <column-instance column="[net_weekly_40h_usd]" derivation="Avg" name="[avg:net_weekly_40h_usd:qk]" pivot="key" type="quantitative" />
+            <column caption="Utilisation Band" datatype="string" name="[Calculation_UtilisationBand]" role="dimension" type="nominal">
+              <calculation class="tableau" formula="STR(INT([utilisation] * 100)) + &quot;% utilised&quot;" />
+            </column>
+            <column-instance column="[Calculation_UtilisationBand]" derivation="None" name="[none:Calculation_UtilisationBand:nk]" pivot="key" type="nominal" />
+          </datasource-dependencies>
+          <slices />
+        </view>
+        <style />
+        <panes>
+          <pane id="0">
+            <view>
+              <breakdown value="auto" />
+            </view>
+            <mark class="Circle" />
+            <encodings>
+              <color column="[none:Calculation_UtilisationBand:nk]" />
+              <lod column="[none:utilisation:qk]" />
+              <tooltip column="[avg:net_weekly_40h_usd:qk]" />
+            </encodings>
+          </pane>
+        </panes>
+        <rows>[avg:net_hourly_usd:qk]</rows>
+        <cols>[none:take_rate:qk]</cols>
+      </table>
+      <title>
+        <formatted-text>
+          <run>Scatter of take rate against net hourly income, coloured by utilisation.</run>
+        </formatted-text>
+      </title>
+    </worksheet>
+  </worksheets>
+  <dashboards>
+    <dashboard name="NYC TLC Executive Dashboard">
+      <style />
+      <size maxheight="1000" maxwidth="1600" minheight="1000" minwidth="1600" />
+      <zones>
+        <zone h="100000" id="1" type="layout-basic" w="100000" x="0" y="0">
+          <zones>
+            <zone h="50000" id="2" name="Zone Ranking" w="50000" x="0" y="0" />
+            <zone h="50000" id="3" name="Zone Profitability Map" w="50000" x="50000" y="0" />
+            <zone h="50000" id="4" name="Demand &amp; Revenue Heatmap" w="50000" x="0" y="50000" />
+            <zone h="50000" id="5" name="Take-Rate vs Net Hourly" w="50000" x="50000" y="50000" />
+          </zones>
+        </zone>
+      </zones>
+      <devicelayouts />
+    </dashboard>
+  </dashboards>
+  <windows source-height="30">
+    <window class="worksheet" name="Zone Ranking">
+      <cards>
+        <edge name="left">
+          <card id="0" pane-color="#ffffff" type="mark" />
+        </edge>
+      </cards>
+      <viewpoints>
+        <viewpoint name="Zone Ranking" />
+      </viewpoints>
+      <active id="-1" />
+      <sheetview />
+    </window>
+    <window class="worksheet" name="Zone Profitability Map">
+      <cards>
+        <edge name="left">
+          <card id="0" pane-color="#ffffff" type="mark" />
+        </edge>
+      </cards>
+      <viewpoints>
+        <viewpoint name="Zone Profitability Map" />
+      </viewpoints>
+      <active id="-1" />
+      <sheetview />
+    </window>
+    <window class="worksheet" name="Demand &amp; Revenue Heatmap">
+      <cards>
+        <edge name="left">
+          <card id="0" pane-color="#ffffff" type="mark" />
+        </edge>
+      </cards>
+      <viewpoints>
+        <viewpoint name="Demand &amp; Revenue Heatmap" />
+      </viewpoints>
+      <active id="-1" />
+      <sheetview />
+    </window>
+    <window class="worksheet" name="Take-Rate vs Net Hourly">
+      <cards>
+        <edge name="left">
+          <card id="0" pane-color="#ffffff" type="mark" />
+        </edge>
+      </cards>
+      <viewpoints>
+        <viewpoint name="Take-Rate vs Net Hourly" />
+      </viewpoints>
+      <active id="-1" />
+      <sheetview />
+    </window>
+    <window class="dashboard" name="NYC TLC Executive Dashboard">
+      <viewpoints>
+        <viewpoint name="Zone Ranking">
+          <zoom type="entire-view" />
+        </viewpoint>
+        <viewpoint name="Zone Profitability Map">
+          <zoom type="entire-view" />
+        </viewpoint>
+        <viewpoint name="Demand &amp; Revenue Heatmap">
+          <zoom type="entire-view" />
+        </viewpoint>
+        <viewpoint name="Take-Rate vs Net Hourly">
+          <zoom type="entire-view" />
+        </viewpoint>
+      </viewpoints>
+      <active id="-1" />
+    </window>
+  </windows>
+</workbook>

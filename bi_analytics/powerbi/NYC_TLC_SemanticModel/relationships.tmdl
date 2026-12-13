@@ -1,0 +1,5 @@
+// Generated relationships; one per date-filtered fact.
+
+relationship aafba8a8-2a4e-542b-aaf8-4136e76cc924
+	fromColumn: DailyDemand.date_key
+	toColumn: Calendar.Date

@@ -1,0 +1,16 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	discourageImplicitMeasures
+	sourceQueryCulture: en-US
+
+ref table ZoneScores
+ref table DailyDemand
+ref table PlatformEconomics
+ref table TakeRateSensitivity
+ref table HeatmapDowHour
+ref table BoroughSummary
+ref table KpiTable
+ref table UnitEconomics
+ref table Calendar
+ref table 'Take Rate Scenario'

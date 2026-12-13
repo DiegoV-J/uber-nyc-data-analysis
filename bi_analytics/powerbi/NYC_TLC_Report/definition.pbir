@@ -1,0 +1,8 @@
+{
+  "version": "1.0",
+  "datasetReference": {
+    "byPath": {
+      "path": "../NYC_TLC_SemanticModel"
+    }
+  }
+}

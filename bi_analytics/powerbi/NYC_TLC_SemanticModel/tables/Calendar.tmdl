@@ -1,0 +1,107 @@
+table Calendar
+	lineageTag: 60568259-27e3-55fa-b39c-606080c6aafc
+	description: Date dimension for time intelligence over the four sampled months. Is Data Month marks the months that actually carry trips.
+
+	column Date
+		dataType: dateTime
+		formatString: yyyy-mm-dd
+		lineageTag: a81b054a-3801-570a-9b22-2048e19607b2
+		summarizeBy: none
+		sourceColumn: Date
+
+		annotation SummarizationSetBy = Automatic
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: efae85bc-380d-5672-a6b9-eddc54c73d2b
+		summarizeBy: none
+		sourceColumn: Year
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Number'
+		dataType: int64
+		formatString: 0
+		lineageTag: e0f278b2-70f4-5abc-88c0-bd78b6447dff
+		summarizeBy: none
+		sourceColumn: 'Month Number'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Start'
+		dataType: dateTime
+		formatString: yyyy-mm
+		lineageTag: 66cff85f-1cf8-50f1-ad6f-e914dc800f07
+		summarizeBy: none
+		sourceColumn: 'Month Start'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Month Name'
+		dataType: string
+		lineageTag: 06c5a671-190f-564a-9d02-d5c7709e6b38
+		summarizeBy: none
+		sourceColumn: 'Month Name'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Day Name'
+		dataType: string
+		lineageTag: 953cd104-2d8b-5170-936d-8d1fda661e5c
+		summarizeBy: none
+		sourceColumn: 'Day Name'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Weekend'
+		dataType: boolean
+		lineageTag: 2073fc46-b288-5c5e-8014-6eaa67726160
+		summarizeBy: none
+		sourceColumn: 'Is Weekend'
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Data Month'
+		dataType: boolean
+		lineageTag: 22c39965-a3ab-52cb-ab58-b32bb8a719fc
+		summarizeBy: none
+		sourceColumn: 'Is Data Month'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Calendar = m
+		mode: import
+		source =
+				let
+				    StartDate = #date(2025, 1, 1),
+				    EndDate = #date(2025, 12, 31),
+				    DayCount = Duration.Days(EndDate - StartDate) + 1,
+				    DateList = List.Dates(StartDate, DayCount, #duration(1, 0, 0, 0)),
+				    BaseTable = Table.FromList(DateList, Splitter.SplitByNothing(), {"Date"}),
+				    TypedDate = Table.TransformColumnTypes(BaseTable, {{"Date", type date}}),
+				    WithYear = Table.AddColumn(TypedDate, "Year", each Date.Year([Date]), Int64.Type),
+				    WithMonth = Table.AddColumn(WithYear, "Month Number", each Date.Month([Date]), Int64.Type),
+				    WithMonthStart = Table.AddColumn(
+				        WithMonth,
+				        "Month Start",
+				        each Date.StartOfMonth([Date]),
+				        type date
+				    ),
+				    WithMonthName = Table.AddColumn(WithMonthStart, "Month Name", each Date.MonthName([Date]), type text),
+				    WithDayName = Table.AddColumn(WithMonthName, "Day Name", each Date.DayOfWeekName([Date]), type text),
+				    WithWeekend = Table.AddColumn(
+				        WithDayName,
+				        "Is Weekend",
+				        each Date.DayOfWeek([Date], Day.Monday) >= 5,
+				        type logical
+				    ),
+				    DataMonths = {1, 4, 7, 10},
+				    WithDataMonth = Table.AddColumn(
+				        WithWeekend,
+				        "Is Data Month",
+				        each List.Contains(DataMonths, Date.Month([Date])),
+				        type logical
+				    )
+				in
+				    WithDataMonth

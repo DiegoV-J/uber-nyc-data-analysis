@@ -1,0 +1,83 @@
+table UnitEconomics
+	lineageTag: 820c2c6b-cf2e-5b92-9516-73eee857d391
+	description: Net weekly and annual income per drivetrain and hour load.
+
+	column vehicle_code
+		dataType: string
+		lineageTag: e9755a5b-4121-502d-9781-7c23833c0044
+		summarizeBy: none
+		sourceColumn: vehicle_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_en
+		dataType: string
+		lineageTag: ab23909a-14a4-5232-8454-1450b887c865
+		summarizeBy: none
+		sourceColumn: vehicle_en
+
+		annotation SummarizationSetBy = Automatic
+
+	column vehicle_es
+		dataType: string
+		lineageTag: ad69d648-5fa3-510f-8736-6bd502a6741d
+		summarizeBy: none
+		sourceColumn: vehicle_es
+
+		annotation SummarizationSetBy = Automatic
+
+	column weekly_hours
+		dataType: int64
+		formatString: 0
+		lineageTag: 9ec509a8-c34d-5fd7-a1f4-f20f6c5f0bcb
+		summarizeBy: none
+		sourceColumn: weekly_hours
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_hourly_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: 2a670ee3-b952-5298-80af-52fc37bc0849
+		summarizeBy: none
+		sourceColumn: net_hourly_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_weekly_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: a083fd46-a93f-5739-9582-aabc4f5893a8
+		summarizeBy: none
+		sourceColumn: net_weekly_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	column net_annual_usd
+		dataType: double
+		formatString: $#,##0
+		lineageTag: 893c2f65-2d11-597f-a513-8451adb1c636
+		summarizeBy: none
+		sourceColumn: net_annual_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	partition UnitEconomics = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("unit_economics.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        vehicle_code = type text,
+				        vehicle_en = type text,
+				        vehicle_es = type text,
+				        weekly_hours = Int64.Type,
+				        net_hourly_usd = type number,
+				        net_weekly_usd = type number,
+				        net_annual_usd = type number
+				    ]
+				    )
+				in
+				    Typed

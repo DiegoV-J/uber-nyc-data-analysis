@@ -1,10 +1,63 @@
-pandas>=2.0.0
+# =============================================================================
+#  NYC TLC Mobility Intelligence -- Python dependencies
+# -----------------------------------------------------------------------------
+#  Verified on Python 3.14 / Windows 11.  Install with:
+#      pip install -r requirements.txt
+#
+#  Every line here is imported by the codebase. Nothing is listed "just in case":
+#  a dependency that no module imports is a maintenance cost with no benefit.
+# =============================================================================
+
+# --- Analytical engine -------------------------------------------------------
+# DuckDB performs all vectorised columnar work (push-down projection, filtering,
+# aggregation, window functions) over the raw Parquet lake, out-of-core.
+duckdb>=1.2.0
+
+# --- Dataframes and columnar interchange ------------------------------------
+# pandas for the small frames (marts, figures, Excel); pyarrow for Parquet I/O
+# and the zero-copy bridge between DuckDB and pandas.
+pandas>=2.2.0
 numpy>=1.26.0
+pyarrow>=17.0.0
+
+# --- Data contracts ---------------------------------------------------------
+pandera>=0.20.0
+
+# --- HTTP acquisition -------------------------------------------------------
+requests>=2.32.0
+
+# --- Geospatial -------------------------------------------------------------
+# pyproj reprojects the official TLC shapefile from EPSG:2263 (NY State Plane,
+# US survey feet) to WGS84; shapely handles centroids and the borough dissolve;
+# pyshp (imported as `shapefile`) reads the .shp/.dbf pair without needing GDAL.
+pyproj>=3.6.0
+shapely>=2.0.0
+pyshp>=2.3.0
+
+# --- Visualisation ----------------------------------------------------------
+matplotlib>=3.9.0
+seaborn>=0.13.0
+
+# --- Excel engineering ------------------------------------------------------
+# openpyxl writes the workbooks, including live formulas, conditional formats
+# and data bars.
 openpyxl>=3.1.0
-xlsxwriter>=3.1.0
-sqlalchemy>=2.0.0
-pyarrow>=14.0.0
-pyodbc>=5.0.0
-matplotlib>=3.7.0
-seaborn>=0.12.0
-fpdf2>=2.7.0
+
+# --- Report templating and BI metadata --------------------------------------
+# Jinja2 renders the LaTeX bodies; PyYAML validates the Superset compose file
+# and drives the BI artefact build.
+Jinja2>=3.1.0
+PyYAML>=6.0.0
+
+# --- Testing ----------------------------------------------------------------
+pytest>=8.0.0
+
+# =============================================================================
+#  OPTIONAL -- not needed for the default local build
+# =============================================================================
+# The platform runs zero-config on DuckDB. Install these only if you point it at
+# a server database through `DatabaseLoader`:
+#
+#   PostgreSQL :  pip install sqlalchemy psycopg2-binary
+#   SQL Server :  pip install sqlalchemy pyodbc
+#                 (pyodbc also needs the Microsoft ODBC Driver installed)

@@ -1,0 +1,997 @@
+version: 1.0.0
+contract: nyc-tlc-semantic-layer
+generated_at: '2026-10-20T18:11:56.865739+00:00'
+source_of_truth: data/warehouse/nyc_tlc_dw.duckdb + data/processed/marts/*.csv
+notes:
+- Every metric lists the Power BI measure and/or Tableau calculated field that implements it; the build fails if an implementation is missing.
+- 'Formulas are tool-agnostic pseudo-SQL: FIXED_* marks a Tableau LOD and parameter(...) marks a Tableau What-If parameter.'
+- 'Utilisation is never derived from the measured approach-time share: use modelling_utilisation_assumption (0.62) or the TLC''s published 53.3% time utilisation.'
+entities:
+- name: fact_trips
+  kind: fact
+  grain: one row per trip (5M-row stratified reservoir sample)
+  description_en: Trip-level fact sample used for ad-hoc drill-down.
+  description_es: Muestra estratificada de viajes para exploración ad-hoc.
+  columns:
+    service_type: string
+    platform: string
+    pickup_datetime: timestamp
+    dropoff_datetime: timestamp
+    pu_location_id: integer
+    do_location_id: integer
+    pickup_zone: string
+    pickup_borough: string
+    dropoff_borough: string
+    trip_miles: decimal
+    trip_time_mins: decimal
+    speed_mph: decimal
+    base_passenger_fare: decimal
+    tips: decimal
+    driver_pay: decimal
+    total_amount: decimal
+    take_rate: decimal
+    approach_minutes: decimal
+    revenue_per_min: decimal
+    revenue_per_mile: decimal
+    tip_ratio: decimal
+    pickup_hour: integer
+    pickup_dow: integer
+    pickup_date: date
+    time_slot: string
+    is_weekend: integer
+    is_rush_hour: integer
+    is_airport_pickup: integer
+    is_manhattan_pickup: integer
+    precipitation: decimal
+    is_precipitating: integer
+    is_adverse: integer
+- name: fact_zone_hour
+  kind: fact
+  grain: one row per pickup zone x date x hour
+  description_en: Full-population demand and pay at zone-hour grain.
+  description_es: Demanda y pago de población completa con grano zona-hora.
+  columns:
+    pu_location_id: integer
+    pickup_date: date
+    pickup_hour: integer
+    pickup_dow: integer
+    trips: integer
+    driver_pay: decimal
+    tips: decimal
+    base_fare: decimal
+    trip_minutes: decimal
+    trip_miles: decimal
+    avg_speed_mph: decimal
+    avg_take_rate: decimal
+    avg_revenue_per_min: decimal
+    avg_precipitation: decimal
+    any_precipitation: integer
+- name: fact_zone_dow_hour
+  kind: fact
+  grain: one row per pickup zone x day-of-week x hour
+  description_en: Seasonal demand rhythm used by the 24x7 heatmaps.
+  description_es: Ritmo estacional de demanda usado por los mapas 24x7.
+  columns:
+    pu_location_id: integer
+    pickup_dow: integer
+    pickup_hour: integer
+    trips: integer
+    driver_pay: decimal
+    avg_speed_mph: decimal
+    avg_revenue_per_min: decimal
+    avg_trip_mins: decimal
+- name: fact_platform_daily
+  kind: fact
+  grain: one row per platform x service x day
+  description_en: Platform unit economics and take rate over time.
+  description_es: Economía unitaria y take-rate de plataformas en el tiempo.
+  columns:
+    platform: string
+    service_type: string
+    pickup_date: date
+    trips: integer
+    driver_pay: decimal
+    tips: decimal
+    base_fare: decimal
+    avg_take_rate: decimal
+    avg_revenue_per_min: decimal
+    avg_approach_minutes: decimal
+- name: fact_zone_score
+  kind: fact
+  grain: one row per TLC pickup zone
+  description_en: 'Ranked zone scorecard: pay, deadhead risk and eligibility.'
+  description_es: 'Ficha clasificada por zona: pago, riesgo de tiempo muerto y elegibilidad.'
+  columns:
+    pu_location_id: integer
+    zone: string
+    borough: string
+    total_trips: integer
+    driver_pay_total: decimal
+    tips_total: decimal
+    trip_minutes_total: decimal
+    trip_miles_total: decimal
+    avg_driver_pay: decimal
+    avg_fare: decimal
+    avg_revenue_per_min: decimal
+    avg_revenue_per_mile: decimal
+    avg_tip_ratio: decimal
+    avg_speed_mph: decimal
+    median_duration_mins: decimal
+    p75_fare: decimal
+    std_revenue_per_min: decimal
+    expected_deadhead_mins: decimal
+    p_no_trip_within_10min: decimal
+    p90_approach_mins: decimal
+    pickups_per_hour: decimal
+    wait_rank: integer
+    base_pay_total: decimal
+    demand_density_factor: decimal
+    earnings_per_working_min: decimal
+    earnings_per_working_hour: decimal
+    composite_score: decimal
+    zone_rank: integer
+    is_nyc_zone: boolean
+    eligible_for_ranking: boolean
+    rank_eligible: integer
+- name: dim_zone
+  kind: dimension
+  grain: one row per TLC taxi zone
+  description_en: Official 263-zone lookup with borough and airport flags.
+  description_es: Catálogo oficial de 263 zonas con distrito e indicadores de aeropuerto.
+  columns:
+    location_id: integer
+    zone: string
+    borough: string
+    service_zone: string
+    is_airport: boolean
+    is_manhattan: boolean
+- name: dim_hour
+  kind: dimension
+  grain: one row per hour of day (0-23)
+  description_en: Hour-of-day attributes and peak-hour flag.
+  description_es: Atributos de hora del día e indicador de hora punta.
+  columns:
+    hour_of_day: integer
+    time_slot: string
+    is_peak: boolean
+- name: dim_date
+  kind: dimension
+  grain: one row per calendar date
+  description_en: Calendar spine for time intelligence.
+  description_es: Calendario base para inteligencia temporal.
+  columns:
+    date_key: date
+    year: integer
+    month: integer
+    iso_dow: integer
+    dow_sun0: integer
+    day_name: string
+    month_name: string
+    iso_week: integer
+    quarter: integer
+    is_weekend: boolean
+- name: dim_platform
+  kind: dimension
+  grain: one row per platform x service
+  description_en: Platform and service-type lookup.
+  description_es: Catálogo de plataformas y tipos de servicio.
+  columns:
+    platform: string
+    service_type: string
+- name: dim_weather
+  kind: dimension
+  grain: one row per hourly Central Park observation
+  description_en: Weather observations joined to demand.
+  description_es: Observaciones meteorológicas unidas a la demanda.
+  columns:
+    timestamp_local: timestamp
+    temperature_2m: decimal
+    apparent_temperature: decimal
+    relative_humidity_2m: integer
+    precipitation: decimal
+    rain: decimal
+    snowfall: decimal
+    snow_depth: decimal
+    weather_code: integer
+    cloud_cover: integer
+    wind_speed_10m: decimal
+    wind_gusts_10m: decimal
+    latitude: decimal
+    longitude: decimal
+    source: string
+    fetched_at: string
+    weather_date: date
+    weather_hour: integer
+    weather_dow: integer
+    is_precipitating: integer
+    is_raining: integer
+    is_snowing: integer
+    is_heavy_rain: integer
+    is_freezing: integer
+    is_high_wind: integer
+    is_adverse: integer
+    weather_regime: string
+    weather_severity: decimal
+- name: platform_economics
+  kind: fact
+  grain: one row per platform x service type
+  description_en: 'Platform unit economics from the mart: gross booking, take rate, tips and approach time.'
+  description_es: 'Economía unitaria por plataforma del mart: reserva bruta, take-rate, propinas y tiempo de aproximación.'
+  source_file: data/processed/marts/platform_economics.csv
+  columns:
+    platform: string
+    service_type: string
+    trips: integer
+    base_fare: decimal
+    tips: decimal
+    driver_pay: decimal
+    platform_gross: decimal
+    take_rate: decimal
+    avg_revenue_per_min: decimal
+    implied_hourly_usd: decimal
+    avg_duration_mins: decimal
+    avg_distance_miles: decimal
+    avg_tip_ratio: decimal
+    avg_approach_minutes: decimal
+- name: take_rate_sensitivity
+  kind: fact
+  grain: one row per take rate x utilisation cell
+  description_en: Net driver income surface used by the What-If analyses.
+  description_es: Superficie de ingreso neto del conductor usada en los análisis What-If.
+  source_file: data/processed/marts/take_rate_sensitivity.csv
+  columns:
+    take_rate: decimal
+    utilisation: decimal
+    gross_booking_per_hour_usd: decimal
+    driver_gross_per_hour_usd: decimal
+    vehicle_variable_cost_per_hour_usd: decimal
+    net_hourly_usd: decimal
+    net_weekly_40h_usd: decimal
+- name: daily_demand
+  kind: fact
+  grain: one row per calendar day with trips
+  description_en: Daily demand joined to Central Park weather.
+  description_es: Demanda diaria unida al clima de Central Park.
+  source_file: data/processed/marts/daily_demand.csv
+  columns:
+    date_key: string
+    trips: integer
+    driver_pay: decimal
+    avg_revenue_per_min: decimal
+    avg_speed_mph: decimal
+    avg_precipitation_mm: string
+    avg_temperature_c: string
+    any_precipitation: string
+    is_weekend: decimal
+- name: kpi_table
+  kind: reference
+  grain: one row per published headline KPI
+  description_en: Bilingual KPI table, including the modelling utilisation assumption and the measured approach-time share (a deadhead lower bound).
+  description_es: Tabla KPI bilingüe, incluida la utilización asumida en el modelo y la proporción medida de tiempo de aproximación (cota inferior del deadhead).
+  source_file: data/processed/marts/kpi_table.csv
+  columns:
+    metric: string
+    label_en: string
+    label_es: string
+    value: decimal
+    unit: string
+dimensions:
+- name: service_type
+  entity: fact_trips
+  column: service_type
+  type: string
+  role: attribute
+  label_en: Service type
+  label_es: Tipo de servicio
+- name: platform
+  entity: fact_trips
+  column: platform
+  type: string
+  role: attribute
+  label_en: Platform
+  label_es: Plataforma
+- name: pickup_datetime
+  entity: fact_trips
+  column: pickup_datetime
+  type: timestamp
+  role: attribute
+- name: dropoff_datetime
+  entity: fact_trips
+  column: dropoff_datetime
+  type: timestamp
+  role: attribute
+- name: pu_location_id
+  entity: fact_trips
+  column: pu_location_id
+  type: integer
+  role: key
+  label_en: Pickup location id
+  label_es: Id de zona de recogida
+- name: do_location_id
+  entity: fact_trips
+  column: do_location_id
+  type: integer
+  role: key
+  label_en: Drop-off location id
+  label_es: Id de zona de destino
+- name: pickup_zone
+  entity: fact_trips
+  column: pickup_zone
+  type: string
+  role: attribute
+- name: pickup_borough
+  entity: fact_trips
+  column: pickup_borough
+  type: string
+  role: attribute
+- name: dropoff_borough
+  entity: fact_trips
+  column: dropoff_borough
+  type: string
+  role: attribute
+- name: pickup_date
+  entity: fact_trips
+  column: pickup_date
+  type: date
+  role: attribute
+- name: time_slot
+  entity: fact_trips
+  column: time_slot
+  type: string
+  role: attribute
+  label_en: Time slot
+  label_es: Franja horaria
+- name: pu_location_id
+  entity: fact_zone_hour
+  column: pu_location_id
+  type: integer
+  role: key
+  label_en: Pickup location id
+  label_es: Id de zona de recogida
+- name: pickup_date
+  entity: fact_zone_hour
+  column: pickup_date
+  type: date
+  role: attribute
+- name: pu_location_id
+  entity: fact_zone_dow_hour
+  column: pu_location_id
+  type: integer
+  role: key
+  label_en: Pickup location id
+  label_es: Id de zona de recogida
+- name: platform
+  entity: fact_platform_daily
+  column: platform
+  type: string
+  role: attribute
+  label_en: Platform
+  label_es: Plataforma
+- name: service_type
+  entity: fact_platform_daily
+  column: service_type
+  type: string
+  role: attribute
+  label_en: Service type
+  label_es: Tipo de servicio
+- name: pickup_date
+  entity: fact_platform_daily
+  column: pickup_date
+  type: date
+  role: attribute
+- name: pu_location_id
+  entity: fact_zone_score
+  column: pu_location_id
+  type: integer
+  role: key
+  label_en: Pickup location id
+  label_es: Id de zona de recogida
+- name: zone
+  entity: fact_zone_score
+  column: zone
+  type: string
+  role: attribute
+  label_en: Pickup zone
+  label_es: Zona de recogida
+- name: borough
+  entity: fact_zone_score
+  column: borough
+  type: string
+  role: attribute
+  label_en: Borough
+  label_es: Distrito
+- name: is_nyc_zone
+  entity: fact_zone_score
+  column: is_nyc_zone
+  type: boolean
+  role: attribute
+  label_en: NYC zone flag
+  label_es: Indicador de zona de NYC
+- name: location_id
+  entity: dim_zone
+  column: location_id
+  type: integer
+  role: key
+  label_en: TLC location id
+  label_es: Id de ubicación TLC
+- name: zone
+  entity: dim_zone
+  column: zone
+  type: string
+  role: attribute
+  label_en: Pickup zone
+  label_es: Zona de recogida
+- name: borough
+  entity: dim_zone
+  column: borough
+  type: string
+  role: attribute
+  label_en: Borough
+  label_es: Distrito
+- name: service_zone
+  entity: dim_zone
+  column: service_zone
+  type: string
+  role: attribute
+  label_en: Service zone
+  label_es: Zona de servicio
+- name: is_airport
+  entity: dim_zone
+  column: is_airport
+  type: boolean
+  role: attribute
+  label_en: Airport zone flag
+  label_es: Indicador de zona de aeropuerto
+- name: is_manhattan
+  entity: dim_zone
+  column: is_manhattan
+  type: boolean
+  role: attribute
+  label_en: Manhattan flag
+  label_es: Indicador de Manhattan
+- name: time_slot
+  entity: dim_hour
+  column: time_slot
+  type: string
+  role: attribute
+  label_en: Time slot
+  label_es: Franja horaria
+- name: is_peak
+  entity: dim_hour
+  column: is_peak
+  type: boolean
+  role: attribute
+  label_en: Peak-hour flag
+  label_es: Indicador de hora punta
+- name: day_name
+  entity: dim_date
+  column: day_name
+  type: string
+  role: attribute
+  label_en: Day of week
+  label_es: Día de la semana
+- name: month_name
+  entity: dim_date
+  column: month_name
+  type: string
+  role: attribute
+  label_en: Month
+  label_es: Mes
+- name: is_weekend
+  entity: dim_date
+  column: is_weekend
+  type: boolean
+  role: attribute
+  label_en: Weekend flag
+  label_es: Indicador de fin de semana
+- name: platform
+  entity: dim_platform
+  column: platform
+  type: string
+  role: attribute
+  label_en: Platform
+  label_es: Plataforma
+- name: service_type
+  entity: dim_platform
+  column: service_type
+  type: string
+  role: attribute
+  label_en: Service type
+  label_es: Tipo de servicio
+- name: timestamp_local
+  entity: dim_weather
+  column: timestamp_local
+  type: timestamp
+  role: attribute
+- name: source
+  entity: dim_weather
+  column: source
+  type: string
+  role: attribute
+- name: fetched_at
+  entity: dim_weather
+  column: fetched_at
+  type: string
+  role: attribute
+- name: weather_date
+  entity: dim_weather
+  column: weather_date
+  type: date
+  role: attribute
+- name: weather_regime
+  entity: dim_weather
+  column: weather_regime
+  type: string
+  role: attribute
+  label_en: Weather regime
+  label_es: Régimen meteorológico
+- name: platform
+  entity: platform_economics
+  column: platform
+  type: string
+  role: attribute
+  label_en: Platform
+  label_es: Plataforma
+- name: service_type
+  entity: platform_economics
+  column: service_type
+  type: string
+  role: attribute
+  label_en: Service type
+  label_es: Tipo de servicio
+- name: avg_temperature_c
+  entity: daily_demand
+  column: avg_temperature_c
+  type: string
+  role: attribute
+- name: any_precipitation
+  entity: daily_demand
+  column: any_precipitation
+  type: string
+  role: attribute
+- name: metric
+  entity: kpi_table
+  column: metric
+  type: string
+  role: attribute
+  label_en: KPI name
+  label_es: Nombre del KPI
+- name: label_en
+  entity: kpi_table
+  column: label_en
+  type: string
+  role: attribute
+  label_en: English label
+  label_es: Etiqueta en inglés
+- name: label_es
+  entity: kpi_table
+  column: label_es
+  type: string
+  role: attribute
+  label_en: Spanish label
+  label_es: Etiqueta en español
+- name: unit
+  entity: kpi_table
+  column: unit
+  type: string
+  role: attribute
+  label_en: Unit
+  label_es: Unidad
+metrics:
+- name: total_trips
+  entity: fact_zone_score
+  label_en: Total Trips
+  label_es: Viajes totales
+  formula: SUM(total_trips)
+  unit: trips
+  aggregation: sum
+  source_column: total_trips
+  description_en: Trips completed with a pickup in the zone.
+  description_es: Viajes completados con recogida en la zona.
+  implementations:
+    powerbi: Total Trips
+- name: total_driver_pay
+  entity: fact_zone_score
+  label_en: Total Driver Pay
+  label_es: Pago total al conductor
+  formula: SUM(driver_pay_total)
+  unit: USD
+  aggregation: sum
+  source_column: driver_pay_total
+  description_en: Driver pay net of platform commission.
+  description_es: Pago al conductor neto de la comisión de la plataforma.
+  implementations:
+    powerbi: Total Driver Pay
+- name: total_tips
+  entity: fact_zone_score
+  label_en: Total Tips
+  label_es: Propinas totales
+  formula: SUM(tips_total)
+  unit: USD
+  aggregation: sum
+  source_column: tips_total
+  description_en: Tips recorded on the same trips.
+  description_es: Propinas registradas en los mismos viajes.
+  implementations:
+    powerbi: Total Tips
+- name: earnings_per_working_hour
+  entity: fact_zone_score
+  label_en: Earnings per Working Hour
+  label_es: Ingreso por hora trabajada
+  formula: SUM(driver_pay_total) / (SUM(trip_minutes_total) + SUM(expected_deadhead_mins * total_trips)) * 60
+  unit: USD/hour
+  aggregation: ratio
+  source_column: driver_pay_total
+  description_en: Driver pay per hour of working time, deadhead included.
+  description_es: Pago por hora de trabajo, incluido el tiempo muerto.
+  implementations:
+    powerbi: Earnings per Working Hour
+- name: revenue_per_minute
+  entity: fact_zone_score
+  label_en: Revenue per Minute
+  label_es: Ingreso por minuto
+  formula: SUMX(avg_revenue_per_min * total_trips) / SUM(total_trips)
+  unit: USD/minute
+  aggregation: ratio
+  source_column: driver_pay_total
+  description_en: Driver pay per productive minute.
+  description_es: Pago al conductor por minuto productivo.
+  implementations:
+    powerbi: Avg Revenue per Minute
+- name: revenue_per_mile
+  entity: fact_zone_score
+  label_en: Revenue per Mile
+  label_es: Ingreso por milla
+  formula: SUM(driver_pay_total) / SUM(trip_miles_total)
+  unit: USD/mile
+  aggregation: ratio
+  source_column: driver_pay_total
+  description_en: Driver pay per mile driven.
+  description_es: Pago al conductor por milla recorrida.
+  implementations:
+    powerbi: Avg Revenue per Mile
+- name: avg_speed_mph
+  entity: fact_zone_score
+  label_en: Average Speed
+  label_es: Velocidad media
+  formula: SUMX(avg_speed_mph * total_trips) / SUM(total_trips)
+  unit: mph
+  aggregation: ratio
+  source_column: trip_miles_total
+  description_en: Distance-weighted average speed.
+  description_es: Velocidad media ponderada por distancia.
+  implementations:
+    powerbi: Avg Speed MPH
+- name: avg_tip_ratio
+  entity: fact_zone_score
+  label_en: Tip Ratio
+  label_es: Ratio de propina
+  formula: SUMX(avg_tip_ratio * total_trips) / SUM(total_trips)
+  unit: ratio
+  aggregation: ratio
+  source_column: avg_tip_ratio
+  description_en: Tips divided by base fare.
+  description_es: Propinas divididas entre la tarifa base.
+  implementations:
+    powerbi: Avg Tip Ratio
+- name: passenger_on_board_share_proxy
+  entity: fact_zone_score
+  label_en: Passenger-On-Board Share (approach proxy)
+  label_es: Proporción de tiempo con pasajero (proxy de aproximación)
+  formula: SUM(trip_minutes_total) / (SUM(trip_minutes_total) + SUM(expected_deadhead_mins * total_trips))
+  unit: ratio
+  aggregation: ratio
+  source_column: trip_minutes_total
+  description_en: Productive minutes divided by productive plus measured approach minutes. Approach time is only a lower bound on deadhead, so this is an upper-bound proxy for passenger-on-board time, not utilisation.
+  description_es: Minutos productivos divididos entre minutos productivos más los de aproximación medidos. El tiempo de aproximación es solo una cota inferior del deadhead, así que es un proxy por exceso del tiempo con pasajero, no una utilización.
+  implementations:
+    tableau: Passenger-On-Board Share (approach proxy)
+- name: expected_approach_wait
+  entity: fact_zone_score
+  label_en: Expected Approach Wait (deadhead lower bound)
+  label_es: Espera media hasta la próxima recogida (cota inferior del deadhead)
+  formula: AVG(expected_deadhead_mins)
+  unit: minutes
+  aggregation: avg
+  source_column: expected_deadhead_mins
+  description_en: Expected minutes from the previous drop-off to the next pickup. It measures approach time only, so it is a lower bound on total deadhead (which also includes cruising and repositioning).
+  description_es: Minutos esperados desde el drop-off anterior hasta la próxima recogida. Mide solo el tiempo de aproximación, por lo que es una cota inferior del deadhead total (que también incluye crucero y reposicionamiento).
+- name: p90_approach_minutes
+  entity: fact_zone_score
+  label_en: P90 Approach Time
+  label_es: Tiempo de aproximación P90
+  formula: AVG(p90_approach_mins)
+  unit: minutes
+  aggregation: avg
+  source_column: p90_approach_mins
+  description_en: 90th percentile approach time across zones.
+  description_es: Percentil 90 del tiempo de aproximación entre zonas.
+- name: composite_score
+  entity: fact_zone_score
+  label_en: Composite Zone Score
+  label_es: Puntuación compuesta de zona
+  formula: AVG(composite_score)
+  unit: score
+  aggregation: avg
+  source_column: composite_score
+  description_en: Weighted score of earnings, tips and demand density.
+  description_es: Puntuación ponderada de ingresos, propinas y densidad de demanda.
+- name: ranked_zones
+  entity: fact_zone_score
+  label_en: Ranked Zones
+  label_es: Zonas clasificadas
+  formula: COUNTROWS(FILTER(fact_zone_score, eligible_for_ranking))
+  unit: zones
+  aggregation: count
+  source_column: eligible_for_ranking
+  description_en: Zones that pass the TLC ranking-eligibility rule.
+  description_es: Zonas que cumplen la regla de elegibilidad del ranking TLC.
+  implementations:
+    powerbi: Ranked Zones
+- name: zone_revenue_rank
+  entity: fact_zone_score
+  label_en: Zone Revenue Rank
+  label_es: Ranking de ingresos por zona
+  formula: RANKX(ALL(zone), SUM(driver_pay_total), DESC)
+  unit: rank
+  aggregation: rank
+  source_column: driver_pay_total
+  description_en: Dense rank of zones by driver pay.
+  description_es: Ranking denso de zonas por pago al conductor.
+  implementations:
+    powerbi: Zone Revenue Rank
+    tableau: Zone Revenue Rank
+- name: cumulative_revenue_share
+  entity: fact_zone_score
+  label_en: Cumulative Revenue Share
+  label_es: Proporción acumulada de ingresos
+  formula: SUMX(zones_ranked_le_current, SUM(driver_pay_total)) / SUM(driver_pay_total)
+  unit: ratio
+  aggregation: cumulative
+  source_column: driver_pay_total
+  description_en: Running share of revenue from the top zone down.
+  description_es: Proporción acumulada de ingresos desde la zona líder hacia abajo.
+  implementations:
+    powerbi: Cumulative Zone Revenue Share
+    tableau: Cumulative Revenue Share
+- name: zones_for_80pct_revenue
+  entity: fact_zone_score
+  label_en: Zones for 80% of Revenue
+  label_es: Zonas que generan el 80% de los ingresos
+  formula: COUNTROWS(FILTER(zones, cumulative_revenue_share <= 0.8)) + 1
+  unit: zones
+  aggregation: count
+  source_column: driver_pay_total
+  description_en: 'Pareto count: zones needed to reach 80% of driver pay.'
+  description_es: 'Conteo de Pareto: zonas necesarias para el 80% del pago.'
+  implementations:
+    powerbi: Zones for 80% of Revenue
+- name: borough_revenue_share
+  entity: fact_zone_score
+  label_en: Share of Borough Revenue
+  label_es: Proporción de ingresos del borough
+  formula: SUM(driver_pay_total) / FIXED_SUM(driver_pay_total BY borough)
+  unit: ratio
+  aggregation: ratio
+  source_column: driver_pay_total
+  description_en: Zone revenue normalised against its borough.
+  description_es: Ingresos de la zona normalizados contra su borough.
+  implementations:
+    tableau: Share of Borough Revenue
+- name: borough_pay_premium
+  entity: fact_zone_score
+  label_en: Pay Premium vs Borough
+  label_es: Prima salarial frente al borough
+  formula: avg_driver_pay / FIXED_AVG(avg_driver_pay BY borough)
+  unit: multiplier
+  aggregation: ratio
+  source_column: avg_driver_pay
+  description_en: Zone pay relative to the borough benchmark.
+  description_es: Pago de la zona respecto a la referencia del borough.
+  implementations:
+    tableau: Pay Premium vs Borough
+- name: wage_gap
+  entity: fact_zone_score
+  label_en: Wage Gap to Target
+  label_es: Brecha salarial frente al objetivo
+  formula: earnings_per_working_hour - parameter('Minimum Hourly Wage')
+  unit: USD/hour
+  aggregation: difference
+  source_column: earnings_per_working_hour
+  description_en: Distance from the driver's reservation wage parameter.
+  description_es: Distancia respecto al salario de reserva del conductor.
+  implementations:
+    tableau: Wage Gap to Target
+- name: avg_take_rate
+  entity: platform_economics
+  label_en: Avg Take Rate
+  label_es: Take-rate medio
+  formula: (SUM(platform_gross) - SUM(driver_pay)) / SUM(platform_gross) WHERE service_type = 'hvfhv'
+  unit: ratio
+  aggregation: ratio
+  source_column: platform_gross
+  description_en: Gross-booking-weighted platform commission.
+  description_es: Comisión de plataforma ponderada por reserva bruta.
+  implementations:
+    powerbi: Avg Take Rate
+- name: platform_gross_booking
+  entity: platform_economics
+  label_en: Platform Gross Booking
+  label_es: Reserva bruta de la plataforma
+  formula: SUM(platform_gross) WHERE service_type = 'hvfhv'
+  unit: USD
+  aggregation: sum
+  source_column: platform_gross
+  description_en: Gross booking value before the platform commission.
+  description_es: Valor bruto de la reserva antes de la comisión.
+  implementations:
+    powerbi: Platform Gross Booking
+- name: scenario_driver_pay
+  entity: platform_economics
+  label_en: Scenario Driver Pay
+  label_es: Pago al conductor en el escenario
+  formula: SUMX(platform_gross * (1 - scenario_take_rate)) WHERE service_type = 'hvfhv'
+  unit: USD
+  aggregation: sum
+  source_column: platform_gross
+  description_en: Driver pay under the What-If take-rate parameter.
+  description_es: Pago al conductor bajo el parámetro de take-rate simulado.
+  implementations:
+    powerbi: Scenario Driver Pay
+- name: scenario_driver_pay_delta
+  entity: platform_economics
+  label_en: Scenario Driver Pay Delta
+  label_es: Variación del pago en el escenario
+  formula: scenario_driver_pay - hvfhv_driver_pay
+  unit: USD
+  aggregation: difference
+  source_column: platform_gross
+  description_en: USD change between the scenario and the observed take rate.
+  description_es: Cambio en USD entre el escenario y el take-rate observado.
+  implementations:
+    powerbi: Scenario Driver Pay Delta
+- name: hvfhv_driver_pay
+  entity: platform_economics
+  label_en: HVFHV Driver Pay
+  label_es: Pago al conductor HVFHV
+  formula: SUM(driver_pay) WHERE service_type = 'hvfhv'
+  unit: USD
+  aggregation: sum
+  source_column: driver_pay
+  description_en: Driver pay on platform trips only, the take-rate scenario baseline.
+  description_es: Pago al conductor solo en viajes de plataforma, base del escenario de take-rate.
+  implementations:
+    powerbi: HVFHV Driver Pay
+- name: scenario_net_hourly
+  entity: take_rate_sensitivity
+  label_en: Scenario Net Hourly
+  label_es: Ingreso neto horario en el escenario
+  formula: AVG(net_hourly_usd AT scenario_take_rate, median utilisation)
+  unit: USD/hour
+  aggregation: avg
+  source_column: net_hourly_usd
+  description_en: Net hourly income read from the sensitivity surface at the scenario rate.
+  description_es: Ingreso neto horario leído de la superficie de sensibilidad al take-rate simulado.
+  implementations:
+    powerbi: Scenario Net Hourly
+- name: daily_trips
+  entity: daily_demand
+  label_en: Daily Trips
+  label_es: Viajes diarios
+  formula: SUM(trips)
+  unit: trips
+  aggregation: sum
+  source_column: trips
+  description_en: Trips per calendar day.
+  description_es: Viajes por día natural.
+  implementations:
+    powerbi: Daily Trips
+- name: trips_mtd
+  entity: daily_demand
+  label_en: Trips MTD
+  label_es: Viajes del mes en curso
+  formula: TOTALMTD(SUM(trips), Calendar[Date])
+  unit: trips
+  aggregation: cumulative
+  source_column: trips
+  description_en: Month-to-date trips.
+  description_es: Viajes acumulados del mes.
+  implementations:
+    powerbi: Trips MTD
+- name: trips_yoy_pct
+  entity: daily_demand
+  label_en: Trips YoY %
+  label_es: Variación interanual de viajes
+  formula: DIVIDE(SUM(trips) - CALCULATE(SUM(trips), SAMEPERIODLASTYEAR(Calendar[Date])), CALCULATE(SUM(trips), SAMEPERIODLASTYEAR(Calendar[Date])))
+  unit: percent
+  aggregation: ratio
+  source_column: trips
+  description_en: Year-over-year change; blank while only one year is loaded.
+  description_es: Variación interanual; vacío mientras solo haya un año cargado.
+  implementations:
+    powerbi: Trips YoY %
+- name: trips_vs_prior_month
+  entity: daily_demand
+  label_en: Trips vs Prior Selected Month
+  label_es: Viajes frente al mes anterior disponible
+  formula: DIVIDE(trips_current_month - trips_prior_available_month, trips_prior_available_month)
+  unit: percent
+  aggregation: ratio
+  source_column: trips
+  description_en: Honest month-over-month change across the four non-contiguous sampled months.
+  description_es: Variación mensual honesta entre los cuatro meses no contiguos de la muestra.
+  implementations:
+    powerbi: Trips vs Prior Selected Month
+- name: months_with_data
+  entity: dim_date
+  label_en: Months with Data
+  label_es: Meses con datos
+  formula: DISTINCTCOUNT(Calendar[Month Start] WHERE Is Data Month)
+  unit: months
+  aggregation: count_distinct
+  source_column: date_key
+  description_en: Number of months that actually contain trips.
+  description_es: Número de meses que realmente contienen viajes.
+  implementations:
+    powerbi: Months with Data
+- name: rain_trips_lift
+  entity: daily_demand
+  label_en: Rain Trips Lift %
+  label_es: Efecto de la lluvia en los viajes
+  formula: DIVIDE(AVG(trips | any_precipitation = 1) - AVG(trips | any_precipitation = 0), AVG(trips | any_precipitation = 0))
+  unit: percent
+  aggregation: ratio
+  source_column: trips
+  description_en: Average daily trips on wet days vs dry days.
+  description_es: Viajes diarios medios en días de lluvia frente a días secos.
+  implementations:
+    powerbi: Rain Trips Lift %
+- name: rain_revenue_lift
+  entity: daily_demand
+  label_en: Rain Revenue Lift %
+  label_es: Efecto de la lluvia en el ingreso
+  formula: DIVIDE(AVG(avg_revenue_per_min | any_precipitation = 1) - AVG(avg_revenue_per_min | any_precipitation = 0), AVG(avg_revenue_per_min | any_precipitation = 0))
+  unit: percent
+  aggregation: ratio
+  source_column: avg_revenue_per_min
+  description_en: Revenue-per-minute lift on wet days.
+  description_es: Aumento del ingreso por minuto en días de lluvia.
+  implementations:
+    powerbi: Rain Revenue Lift %
+- name: weather_elasticity
+  entity: daily_demand
+  label_en: Weather Elasticity (trips per mm)
+  label_es: Elasticidad climática (viajes por mm)
+  formula: SLOPE(trips ~ avg_precipitation_mm)
+  unit: trips/mm
+  aggregation: slope
+  source_column: avg_precipitation_mm
+  description_en: Linear regression slope of daily trips on precipitation.
+  description_es: Pendiente de regresión lineal de los viajes diarios sobre la precipitación.
+  implementations:
+    powerbi: Weather Elasticity (trips per mm)
+- name: measured_approach_time_share
+  entity: kpi_table
+  label_en: Measured Approach-Time Share (deadhead lower bound)
+  label_es: Proporción medida de tiempo de aproximación (cota inferior del deadhead)
+  formula: KPI('deadhead_share_of_working_time')
+  unit: ratio
+  aggregation: value
+  source_column: value
+  description_en: 'Share of working time spent on request-to-pickup approach per the published KPI. It is a lower bound on deadhead, not utilisation: 1 - 0.1699 must never be presented as a utilisation rate.'
+  description_es: 'Proporción del tiempo de trabajo dedicada a la aproximación desde la solicitud hasta la recogida según el KPI publicado. Es una cota inferior del deadhead, no una utilización: 1 - 0,1699 nunca debe presentarse como tasa de utilización.'
+  implementations:
+    powerbi: Measured Approach-Time Share (deadhead lower bound)
+- name: modelling_utilisation_assumption
+  entity: kpi_table
+  label_en: Modelling Utilisation Assumption
+  label_es: Utilización asumida en el modelo
+  formula: KPI('utilisation_assumption_for_modelling')
+  unit: ratio
+  aggregation: value
+  source_column: value
+  description_en: Utilisation used by the financial model and the sensitivity surface (62%). Cite this value, or the TLC's published 53.3% time utilisation, whenever a utilisation rate is required.
+  description_es: Utilización usada por el modelo financiero y la superficie de sensibilidad (62%). Cita este valor, o el 53,3% de utilización temporal publicado por el TLC, siempre que se necesite una tasa de utilización.
+  implementations:
+    powerbi: Modelling Utilisation Assumption
+    superset_chart: KPI - Modelling Utilisation Assumption

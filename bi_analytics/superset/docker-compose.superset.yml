@@ -1,0 +1,177 @@
+# =============================================================================
+#  NYC TLC BI -- Apache Superset 4.x stack
+#  ---------------------------------------------------------------------------
+#  Four services, one command:
+#
+#      cd bi_analytics/superset
+#      python -c "import secrets;print(secrets.token_hex(32))" > .env   # or edit
+#      docker compose -f docker-compose.superset.yml up -d --build
+#
+#  URL:        http://localhost:8088   (admin / $SUPERSET_ADMIN_PASSWORD)
+#  Warehouse:  the DuckDB file is mounted READ-ONLY at
+#              /app/data/nyc_tlc_dw.duckdb from the named volume
+#              `nyc_tlc_duckdb`; the CSV marts are mounted read-only at
+#              /app/data/marts so Superset can scan them with read_csv_auto.
+#
+#  Why a named volume instead of a bind mount?  DuckDB opens the file with a
+#  write lock on the directory even in read-only mode on some Docker Desktop
+#  filesystems; a local volume keeps the file on the VM's native filesystem and
+#  makes the "read-only" contract explicit.  Seed it once with:
+#
+#      docker volume create nyc_tlc_duckdb
+#      docker run --rm -v nyc_tlc_duckdb:/data -v "%CD%/../../data/warehouse:/src:ro" ^
+#          alpine sh -c "cp /src/nyc_tlc_dw.duckdb /data/nyc_tlc_dw.duckdb"
+#
+#  (PowerShell: use ${PWD} instead of %CD%; Linux/macOS: $(pwd))
+# =============================================================================
+
+name: nyc-tlc-bi
+
+x-superset-image: &superset-image
+  build:
+    context: .
+    dockerfile: Dockerfile.superset
+  image: nyc-tlc/superset:4.1.1-duckdb
+
+x-superset-environment: &superset-environment
+  # .env is read by compose interpolation; these are the only required values.
+  SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY:?set SUPERSET_SECRET_KEY in bi_analytics/superset/.env}
+  SUPERSET_CONFIG_PATH: /app/pythonpath/superset_config.py
+  SUPERSET_ENV: production
+  SUPERSET_LOAD_EXAMPLES: "no"
+  SUPERSET_METADATA_URI: postgresql+psycopg2://${POSTGRES_USER:-superset}:${POSTGRES_PASSWORD:-superset}@postgres:5432/${POSTGRES_DB:-superset}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  # Credentials used by init_superset.py against the REST API.
+  SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME:-admin}
+  SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD:-admin}
+  SUPERSET_ADMIN_EMAIL: ${SUPERSET_ADMIN_EMAIL:-admin@nyc-tlc.local}
+  SUPERSET_ADMIN_FIRST_NAME: ${SUPERSET_ADMIN_FIRST_NAME:-NYC}
+  SUPERSET_ADMIN_LAST_NAME: ${SUPERSET_ADMIN_LAST_NAME:-TLC}
+  SUPERSET_URL: http://localhost:8088
+  NYC_TLC_DUCKDB_URI: duckdb:////app/data/nyc_tlc_dw.duckdb
+  NYC_TLC_MARTS_DIR: /app/data/marts
+  PYTHONPATH: /app/pythonpath
+
+services:
+  # ---------------------------------------------------------------------------
+  # Metadata database -- Superset's own state (dashboards, charts, users).
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-alpine
+    container_name: nyc-tlc-superset-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-superset}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-superset}
+      POSTGRES_DB: ${POSTGRES_DB:-superset}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-superset} -d ${POSTGRES_DB:-superset}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    ports:
+      # Exposed only for local inspection; remove in production.
+      - "${POSTGRES_PORT:-5432}:5432"
+
+  # ---------------------------------------------------------------------------
+  # Cache + Celery broker.
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-alpine
+    container_name: nyc-tlc-superset-redis
+    restart: unless-stopped
+    command: redis-server --save "" --appendonly no --maxmemory 256mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+
+  # ---------------------------------------------------------------------------
+  # One-shot bootstrap: migrations + admin user + Superset metadata init.
+  # Runs to completion before the webserver starts.
+  # ---------------------------------------------------------------------------
+  superset-init:
+    <<: *superset-image
+    container_name: nyc-tlc-superset-init
+    restart: "no"
+    environment: *superset-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - superset_home:/app/superset_home
+      - nyc_tlc_duckdb:/app/data:ro
+      - ../../data/processed/marts:/app/data/marts:ro
+      - ../tableau/taxi_zones.geojson:/app/superset/static/assets/taxi_zones.geojson:ro
+    command: >
+      /bin/bash -c "
+      set -e;
+      superset db upgrade;
+      superset fab create-admin
+        --username \"$$SUPERSET_ADMIN_USERNAME\"
+        --firstname \"$$SUPERSET_ADMIN_FIRST_NAME\"
+        --lastname \"$$SUPERSET_ADMIN_LAST_NAME\"
+        --email \"$$SUPERSET_ADMIN_EMAIL\"
+        --password \"$$SUPERSET_ADMIN_PASSWORD\" || true;
+      superset init;
+      echo '[superset-init] migrations + admin + metadata ready'
+      "
+
+  # ---------------------------------------------------------------------------
+  # Webserver.  Bootstraps the REST objects (database, datasets, charts,
+  # dashboards) in the background once /health answers, then serves on 8088.
+  # ---------------------------------------------------------------------------
+  superset:
+    <<: *superset-image
+    container_name: nyc-tlc-superset
+    restart: unless-stopped
+    environment: *superset-environment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      superset-init:
+        condition: service_completed_successfully
+    volumes:
+      - superset_home:/app/superset_home
+      - nyc_tlc_duckdb:/app/data:ro
+      - ../../data/processed/marts:/app/data/marts:ro
+      - ../tableau/taxi_zones.geojson:/app/superset/static/assets/taxi_zones.geojson:ro
+      - ./superset_config.py:/app/pythonpath/superset_config.py:ro
+      - ./init_superset.py:/app/pythonpath/init_superset.py:ro
+    ports:
+      - "${SUPERSET_PORT:-8088}:8088"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c "import urllib.request;urllib.request.urlopen('http://localhost:8088/health', timeout=5)"
+      interval: 15s
+      timeout: 10s
+      retries: 20
+      start_period: 90s
+    command: >
+      /bin/bash -c "
+      ( python /app/pythonpath/init_superset.py --wait-seconds 600 >> /app/superset_home/init_superset.log 2>&1 ) &
+      exec /usr/bin/run-server.sh
+      "
+
+volumes:
+  superset_home:
+  postgres_data:
+  redis_data:
+  # Pinned name so the seeding command in the header always targets the same
+  # volume, regardless of the compose project directory.
+  nyc_tlc_duckdb:
+    name: nyc_tlc_duckdb

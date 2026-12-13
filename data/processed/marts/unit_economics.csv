@@ -1,0 +1,16 @@
+vehicle_code,vehicle_en,vehicle_es,weekly_hours,gross_hourly_usd,variable_cost_per_hour_usd,fixed_cost_per_hour_usd,net_hourly_usd,net_weekly_usd,net_annual_usd,variable_cost_per_mile_usd,miles_per_hour
+ICE,ICE sedan (owner-operator),Sedán combustión (propietario),20,54.16,7.65,7.25,39.26,785.25,39263.0,0.5129,14.91
+ICE,ICE sedan (owner-operator),Sedán combustión (propietario),30,54.16,7.65,4.83,41.68,1250.38,62519.0,0.5129,14.91
+ICE,ICE sedan (owner-operator),Sedán combustión (propietario),40,54.16,7.65,3.62,42.89,1715.51,85775.0,0.5129,14.91
+ICE,ICE sedan (owner-operator),Sedán combustión (propietario),50,54.16,7.65,2.9,43.61,2180.63,109032.0,0.5129,14.91
+ICE,ICE sedan (owner-operator),Sedán combustión (propietario),60,54.16,7.65,2.42,44.1,2645.76,132288.0,0.5129,14.91
+EV,EV (owner-operator),Vehículo eléctrico (propietario),20,54.16,6.75,5.5,41.91,838.12,41906.0,0.453,14.91
+EV,EV (owner-operator),Vehículo eléctrico (propietario),30,54.16,6.75,3.67,43.74,1312.17,65609.0,0.453,14.91
+EV,EV (owner-operator),Vehículo eléctrico (propietario),40,54.16,6.75,2.75,44.66,1786.23,89312.0,0.453,14.91
+EV,EV (owner-operator),Vehículo eléctrico (propietario),50,54.16,6.75,2.2,45.21,2260.29,113014.0,0.453,14.91
+EV,EV (owner-operator),Vehículo eléctrico (propietario),60,54.16,6.75,1.83,45.57,2734.35,136717.0,0.453,14.91
+LEASE,TLC lease (rented vehicle),Arrendamiento TLC (vehículo rentado),20,54.16,2.58,19.75,31.83,636.64,31832.0,0.1729,14.91
+LEASE,TLC lease (rented vehicle),Arrendamiento TLC (vehículo rentado),30,54.16,2.58,13.17,38.42,1152.46,57623.0,0.1729,14.91
+LEASE,TLC lease (rented vehicle),Arrendamiento TLC (vehículo rentado),40,54.16,2.58,9.88,41.71,1668.28,83414.0,0.1729,14.91
+LEASE,TLC lease (rented vehicle),Arrendamiento TLC (vehículo rentado),50,54.16,2.58,7.9,43.68,2184.1,109205.0,0.1729,14.91
+LEASE,TLC lease (rented vehicle),Arrendamiento TLC (vehículo rentado),60,54.16,2.58,6.58,45.0,2699.92,134996.0,0.1729,14.91

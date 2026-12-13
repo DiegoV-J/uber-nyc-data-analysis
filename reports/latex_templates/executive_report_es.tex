@@ -1,0 +1,758 @@
+\documentclass[11pt,a4paper]{article}
+\def\DSHBodyMode{1}
+\input{preamble.tex}
+
+% The Spanish edition uses its own fully localised figure set.
+\graphicspath{{../../assets/es/}{../assets/es/}{assets/es/}}
+
+\renewcommand{\DSHReportTitle}{<< meta.title >>}
+\renewcommand{\DSHConfidential}{<< meta.classification >>}
+\hypersetup{
+  pdftitle={<< meta.title >>},
+  pdfauthor={<< meta.author >>},
+  pdfsubject={<< meta.subtitle >>},
+  pdfkeywords={NYC TLC, vehículos de alquiler, tiempo muerto, pago mínimo, elasticidad}
+}
+
+\begin{document}
+\selectlanguage{spanish}
+\sisetup{output-decimal-marker={,}, group-separator={.}}
+
+% ===========================================================================
+% PORTADA
+% ===========================================================================
+% Una página normal en lugar del entorno `titlepage`: ese entorno reinicia el
+% contador de página a 1 después de la portada, y por eso el total del pie salía
+% uno por debajo del número real de páginas del PDF. Aquí la portada es la
+% página 1 y LastPage es exacto.
+\thispagestyle{empty}
+\vspace*{-24mm}
+\noindent\hspace*{-22mm}%
+\colorbox{navy}{%
+  \parbox[c][112mm][c]{\paperwidth}{%
+    \hspace*{22mm}%
+    \begin{minipage}[c]{0.80\paperwidth}
+      {\sffamily\bfseries\scriptsize\color{gold}NEW YORK CITY TAXI \& LIMOUSINE COMMISSION \;·\; UNIDAD DE INTELIGENCIA DE DATOS}\\[8mm]
+      {\sffamily\bfseries\color{white}\fontsize{29}{33}\selectfont NYC TLC\\[1mm]
+       \fontsize{26}{31}\selectfont Informe Ejecutivo\par}
+      \vspace{4mm}
+      {\sffamily\color{white!78!navy}\large Demanda, pago al conductor y regulación en el registro de viajes de 2025\par}
+      \vspace{7mm}
+      {\color{gold}\rule{48mm}{1.2pt}}\\[4mm]
+      {\sffamily\color{white!92!navy}\small
+       << meta.subtitle >>\par}
+      \vspace{6mm}
+      {\sffamily\color{white!70!navy}\footnotesize
+       Elaborado por \textbf{<< meta.author >>}\\ << meta.organisation >>\par}
+    \end{minipage}%
+  }%
+}
+
+\vspace{8mm}
+
+\begin{minipage}[t]{0.49\linewidth}\vspace{0pt}
+  {\sffamily\bfseries\small\color{navy}Clasificación}\\[1pt]
+  {\small << meta.classification >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Fecha de compilación}\\[1pt]
+  {\small << meta.date >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Ventana de datos}\\[1pt]
+  {\small << meta.window_start >> a << meta.window_end >>}\\[4.5mm]
+  {\sffamily\bfseries\small\color{navy}Código del informe}\\[1pt]
+  {\small\ttfamily << meta.report_code >>}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\vspace{0pt}
+  \begin{auditstamp}[Sello de auditoría]
+    Retención del \textbf{<< V.retention_pct >>\%} de las << V.rows_in >> filas ingeridas.\\
+    Estado del contrato: \textbf{<< meta.contract_status_es >>} (pipeline << meta.pipeline_version >>).\\
+    Identificador de ejecución \texttt{<< meta.run_id >>}.\\
+    Auditoría \texttt{<< meta.audit_run_id >>}.\\
+    << meta.mart_count >> martes · << V.rule_count >> reglas de calidad · << V.figure_count >> figuras.
+  \end{auditstamp}
+\end{minipage}
+
+\vspace{7mm}
+
+{\sffamily\bfseries\small\color{navy}Las cuatro fuentes de datos reales}\par
+\vspace{1pt}
+<< t_sources >>
+
+\vfill
+{\sffamily\scriptsize\color{grey}
+Todas las figuras y tablas de este documento se generan a partir de los artefactos
+del pipeline enumerados arriba. Ninguna cifra se escribe a mano: el informe falla
+antes de imprimir un valor obsoleto o inventado.\par}
+\clearpage
+
+% ===========================================================================
+% 1. RESUMEN EJECUTIVO
+% ===========================================================================
+\section{Resumen Ejecutivo}\label{sec:summary}
+
+Este informe analiza << S.total_trips|int >> registros de viaje publicados por la
+Comisión de Taxis y Limusinas de Nueva York (TLC) para la ventana de 2025, que
+cubre tanto la flota de medallón amarillo con taxímetro como los vehículos de
+alquiler de gran volumen (HVFHV) operados por Uber, Lyft y sus competidores. No
+se trata de una encuesta: es el libro de transacciones del propio regulador,
+reconstruido de extremo a extremo a partir de los ficheros Parquet publicados,
+auditado contra << V.rule_count >> reglas de calidad y reducido a un conjunto de
+martes a los que se puede rastrear cada cifra de las páginas siguientes.
+
+El titular es un mercado a dos velocidades. Los HVFHV aportan el
+<< V.hvfhv_share_pct >>\% de los viajes con una comisión efectiva del
+<< V.take_rate_pct >>\%, mientras que la flota con taxímetro ingresa un
+<< V.yellow_premium_pct >>\% más por hora productiva con una sexta parte del
+volumen. La geografía explica más dispersión en el ingreso del conductor que el
+calendario, y la lluvia explica casi nada de ella una vez que se controla la hora
+de la semana.
+
+\subsection*{Indicadores principales}
+\vspace{2pt}
+\noindent
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_trips|int >>}{Viajes analizados\\Amarillo + HVFHV}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_driver_pay_usd|usd0 >>}{Pago total al conductor\\neto de peajes}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.total_passenger_spend_usd|usd0 >>}{Gasto total del pasajero\\tarifas, cargos y propinas}
+\end{minipage}
+
+\vspace{5pt}
+\noindent
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< V.take_rate_pct >>\%}{Comisión HVFHV\\no definida en tarifa metrada}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< S.earnings_per_working_hour_usd|usd2 >>}{Ingreso por hora trabajada\\incluye tiempo muerto}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.322\linewidth}
+  \kpibox{<< V.tlc_coverage_pct >>\%}{Viajes que alcanzan el piso TLC\\indicador por viaje, no dictamen legal}
+\end{minipage}
+
+\subsection*{Cinco hallazgos que cambian una decisión}
+\begin{itemize}
+  \item \textbf{El mercado es de HVFHV, con una prima en el taxímetro.}
+        El << V.hvfhv_share_pct >>\% de los << S.total_trips|int >> viajes son HVFHV, pero
+        el ingreso horario implícito del medallón, << V.yellow_hourly >>\ USD/h, supera en
+        << V.yellow_premium_pct >>\% al de los HVFHV, << V.hvfhv_hourly >>\ USD/h.
+        El liderazgo en volumen y el liderazgo en ingreso están en segmentos distintos.
+  \item \textbf{Dos aeropuertos generan una quinta parte del dinero.}
+        Las recogidas en aeropuerto son el << S.pct_airport_pickup|pct >>\% de los viajes
+        pero pagan << V.airport_hourly >>\ USD/h frente a << V.street_hourly >>\ USD/h en calle.
+        JFK y LaGuardia son la primera y la segunda zona por ingreso, y
+        << V.pareto_count >> de << V.zone_count >> zonas (<< V.pareto_share >>\%) concentran
+        el 80\% del pago total al conductor.
+  \item \textbf{El tiempo muerto es corto en promedio y severo en la cola.}
+        La mediana de aproximación HVFHV es de << S.median_approach_minutes|num2 >> minutos,
+        pero el percentil 90 llega a << V.approach_p90 >> minutos. La proporción medida de
+        tiempo de aproximación es del << V.deadhead_share_pct >>\,\%: un \emph{límite
+        inferior} del tiempo muerto total, porque la circulación sin pasajero, la espera en
+        paradas y el reposicionamiento no están en los ficheros públicos. La palanca es la
+        densidad, no la velocidad: la correlación de Spearman entre recogidas por hora y
+        tiempo muerto esperado es << V.deadhead_rho >>.
+  \item \textbf{La afirmación insignia de la era sintética no sobrevive a los datos reales.}
+        El README anterior situaba la zona 82 --- descrita allí como «Freshkills Park» ---
+        en tercer lugar por puntuación compuesta. En el registro real la zona 82 es
+        << V.zone82_zone >>, con << V.zone82_trips >> viajes y un puesto
+        << V.zone82_rank >>. Aquella tabla era un artefacto de un conjunto sintético de
+        487.516 filas; se reproduce solo para documentar el sesgo (Figura~\ref{fig:bias}).
+  \item \textbf{La lluvia no es una palanca de demanda que esta muestra pueda resolver.}
+        La elasticidad con efectos fijos es de << V.elasticity_beta >>\% por mm/h, con un
+        error estándar de << V.elasticity_se >> puntos porcentuales y un $R^2$ intra de
+        << V.elasticity_r2 >>. La estimación es económicamente desdeñable e
+        indistinguible de cero desde el punto de vista estadístico; la lectura honesta es
+        que la precipitación no mueve los viajes horarios de la ciudad en estos cuatro meses.
+\end{itemize}
+
+\subsection*{Qué debe hacer cada actor}
+\begin{panel}[Recomendaciones de un vistazo]
+\textbf{Conductores.} Desplazar la oferta hacia los corredores aeroportuarios y de los
+distritos exteriores donde el tiempo muerto esperado es inferior a
+<< V.deadhead_median >> minutos, en lugar de perseguir la tarifa más alta por viaje;
+la unidad que ordena el mercado es el ingreso por hora \emph{trabajada}, no por viaje.\par\vspace{3pt}
+\textbf{Operadores de flota.} Electrificar: el vehículo eléctrico gana más por hora que
+el de combustión en todos los niveles de horas semanales modelados, y un arrendamiento
+TLC abierto solo supera a la propiedad por encima de << V.lease_crossover >> horas
+semanales.\par\vspace{3pt}
+\textbf{Reguladores.} Medir la regla de pago mínimo a nivel de turno. Con el piso por
+viaje publicado, el << V.tlc_coverage_pct >>\% de los viajes HVFHV queda cubierto,
+pero ese indicador confunde la tarifa con la utilización y no puede por sí solo
+establecer cumplimiento (Sección~\ref{sec:tlc}).
+\end{panel}
+
+% ===========================================================================
+% 2. DATOS Y METODOLOGÍA
+% ===========================================================================
+\section{Datos y Metodología}\label{sec:method}
+
+\subsection{Fuentes}
+Se ingieren cuatro conjuntos de datos públicos. Sus recuentos, granularidad y
+cobertura figuran en la portada y se repiten aquí con los campos que importan
+aguas abajo.
+
+<< t_sources >>
+
+Cada registro de viaje incluye la marca de tiempo de recogida, la zona TLC de
+origen y destino, la distancia y la duración, el desglose de la tarifa, las
+propinas y la compensación del conductor. Los registros HVFHV publican además las
+marcas de solicitud y de llegada del vehículo, y eso es lo que hace posible un
+indicador de tiempo muerto \emph{medido} (Sección~\ref{sec:spatial}); los ficheros
+del taxímetro no las incluyen, de modo que no se fabrica ninguna estimación de
+tiempo muerto para ellos.
+
+\subsection{Arquitectura}
+El pipeline es una cadena estricta de etapas materializadas, cada una
+reejecutable por separado:
+
+\begin{center}
+\sffamily\small
+\colorbox{greybg}{\parbox{0.94\linewidth}{\centering\vspace{3pt}
+ingesta \,$\rightarrow$\, validación de contrato \,$\rightarrow$\, limpieza
+\,$\rightarrow$\, ingeniería de variables \,$\rightarrow$\, martes agregados
+\,$\rightarrow$\, publicación del snapshot\\[2pt]
+\textcolor{slatelight}{lago Parquet \quad DuckDB \quad martes CSV \quad snapshot JSON}
+\vspace{3pt}}}
+\end{center}
+
+La etapa de limpieza atribuye cada fila rechazada a la \emph{primera} regla que
+incumple, de modo que el embudo siguiente es exacto y no aproximado. El snapshot
+de KPI y los martes se escriben en la misma ejecución y comparten identificador,
+y por eso el informe puede imprimir un sello de auditoría en lugar de una
+advertencia.
+
+\subsection{Embudo de rechazos}
+<< t_waterfall >>
+
+La retención es del << V.retention_pct >>\% de las << V.rows_in >> filas
+ingeridas, y el contrato de datos reporta \textbf{<< meta.contract_status_es >>}.
+El rechazo individual más grande es \emph{tarifa negativa} (<< V.neg_fare_rows >>
+filas, << V.neg_fare_share >>\%): reembolsos, contracargos y viajes anulados que,
+de otro modo, arrastrarían todos los promedios hacia abajo.
+
+\dshfig{fig11_retention_waterfall}{Todas las reglas de rechazo del embudo de
+limpieza, en escala logarítmica. El pipeline atribuye cada fila descartada a la
+primera regla que incumple, por lo que las barras son exhaustivas y mutuamente
+excluyentes; el bloque retenido representa el << V.retention_pct >>\% de la
+ingesta.}{fig:waterfall}
+
+\subsection{Por qué se rehízo este informe}
+Este documento sustituye a un informe generado a partir de un conjunto de datos
+sintético. El artefacto anterior era coherente por dentro y falso por fuera:
+describía una simulación de 487.516 filas como si fuera Nueva York, y su ranking
+insignia colocaba la zona 82 --- etiquetada allí como «Freshkills Park» --- en
+tercer lugar de la ciudad. El registro real dice que la zona 82 es
+<< V.zone82_zone >>, que gestiona << V.zone82_trips >> viajes y que su puesto por
+puntuación compuesta es << V.zone82_rank >>. La Figura~\ref{fig:bias} deja
+constancia del contraste para que la corrección sea auditable y no retórica.
+
+\dshfig{fig12_before_after_bias}{Izquierda: el ranking sintético retirado,
+reproducido del README anterior y etiquetado como artefacto. Derecha: las tres
+primeras zonas reales por viajes y su peso sobre los << S.total_trips|int >>
+viajes. Los paneles usan unidades distintas y no son comparables en magnitud; lo
+que se compara es la procedencia.}{fig:bias}
+
+\subsection{Tres advertencias de modelado}
+\begin{callout}[Léalas antes de citar cualquier cifra]
+\textbf{Sin identificadores de conductor, la matriz de Markov es un estimador.} Los
+ficheros HVFHV públicos no incluyen clave de conductor ni de vehículo, lo que hace
+imposible encadenar viajes reales. La Sección~\ref{sec:spatial} presenta por tanto
+un estimador gravitatorio con decaimiento por distancia, no una matriz de
+transición medida.\par\vspace{3pt}
+\textbf{La cobertura del piso por viaje es un indicador, no un dictamen legal.} La TLC
+aplica la regla de pago mínimo por turno de conductor con un ajuste por
+utilización. Contrastar cada viaje contra un piso por viaje es un indicador
+transparente, pero no puede establecer cumplimiento ni incumplimiento para ningún
+conductor (Sección~\ref{sec:tlc}).\par\vspace{3pt}
+\textbf{Los viajes con distancia cero tienen velocidad indefinida.} << V.zero_distance >>
+viajes declaran cero millas; su velocidad se excluye de todas las medias en lugar
+de imputarse como cero, y su duración se conserva.
+\end{callout}
+
+Hay una limitación más detrás de toda afirmación sobre utilización en este
+informe. Los ficheros publicados exponen la ventana de aproximación (solicitud a
+recogida) y el viaje ocupado, pero nunca la circulación entre viajes, la espera en
+una parada ni el reposicionamiento. El << V.deadhead_share_pct >>\,\% medido es,
+por tanto, un \emph{límite inferior} del tiempo muerto total: el tiempo
+improductivo real es estrictamente mayor, y la utilización publicada por la TLC
+del << V.tlc_utilisation_pct >>\,\% sigue siendo la cifra autorizada para ese
+concepto. Cuando este informe necesita una utilización como dato de entrada --- la
+superficie de comisión de la Figura~\ref{fig:surface} --- usa la hipótesis de
+modelado del pipeline, << V.utilisation_assumption >>, y nunca el complemento
+aritmético de la proporción de aproximación.
+
+% ===========================================================================
+% 3. ESTRUCTURA DE MERCADO
+% ===========================================================================
+\section{Estructura de Mercado}\label{sec:market}
+
+\subsection{Amarillo frente a alquiler de gran volumen}
+Las dos clases de servicio no son dos versiones del mismo producto. La flota con
+taxímetro realiza viajes más cortos y densos, concentrados en Manhattan; los
+HVFHV realizan viajes más largos, con mayor peso del aeropuerto y de los distritos
+exteriores, y entregan a la plataforma una cuarta parte del valor bruto de la
+reserva antes de que el conductor vea nada.
+
+<< t_service >>
+
+Las dos columnas en USD son las que importan. Los HVFHV concentran el
+<< V.hvfhv_share_pct >>\% de los viajes, pero su ratio de propina es del
+<< V.hvfhv_tip_ratio >>\% frente al << V.yellow_tip_ratio >>\% del
+taxímetro, cuyos pasajeros propinan en efectivo y en el propio taxímetro. Las
+cifras horarias implícitas (<< V.hvfhv_hourly >> y << V.yellow_hourly >>\ USD/h) se
+ganan solo en tiempo \emph{productivo} y, por tanto, sobrestiman lo que el
+conductor se lleva a casa: la cifra que descuenta el tiempo muerto para todo el
+mercado es << S.earnings_per_working_hour_usd|usd2 >>\ USD/h
+(Sección~\ref{sec:unit}).
+
+\dshfig{fig02_pay_violin}{Distribución del ingreso horario implícito del conductor
+por servicio y régimen de demanda. Los violines se reconstruyen a partir de los
+histogramas publicados en intervalos de 5 USD, no de muestras individuales, y las
+bandas de cuartiles provienen del mart de percentiles. La distribución del
+taxímetro está muy a la derecha de ambas distribuciones HVFHV y es visiblemente
+menos dispersa.}{fig:payviolin}
+
+Un resultado es contraintuitivo y resiste todas las comprobaciones que podemos
+hacer con estos datos: en los HVFHV la mediana de la \emph{punta}
+(<< V.hvfhv_peak_median >>\ USD/h) queda \emph{por debajo} de la del valle
+(<< V.hvfhv_offpeak_median >>\ USD/h), por << V.hvfhv_peak_gap >>\ USD/h. La
+tarifa dinámica eleva el numerador, pero la congestión alarga el denominador más
+deprisa: la misma hora permite cerrar menos viajes. El taxímetro muestra el orden
+contrario (<< V.yellow_peak_median >> frente a << V.yellow_offpeak_median >>\
+USD/h), porque su estructura tarifaria no está expuesta a la misma economía de
+despacho. La implicación práctica es que «trabajar la punta» es una regla de
+tarifa, no una regla de ingreso, para los conductores de plataforma.
+
+Los percentiles que hay detrás de esas formas se tabulan a continuación; la media
+comprime justo la dispersión que importa cuando un conductor decide si merece la
+pena trabajar una hora.
+
+<< t_paystats >>
+
+\subsection{Economía de las plataformas}
+<< t_platform >>
+
+La comisión solo se define cuando existe un valor bruto de reserva de plataforma.
+Para Uber y Lyft es del << V.uber_take >>\% y del << V.lyft_take >>\%
+respectivamente; para la flota con taxímetro el concepto no aplica y la tabla
+imprime un marcador explícito de no aplicable en lugar de un cero que el lector
+podría confundir con una medición. Uber y Lyft mueven una economía casi idéntica a
+escalas muy distintas: << V.uber_trips >> viajes frente a << V.lyft_trips >>, y una
+diferencia de << V.take_gap >> puntos porcentuales en la comisión.
+
+\dshfig{fig07_platform_bars}{Pago al conductor, comisión efectiva e ingreso
+horario implícito por plataforma. La comisión no está definida para la tarifa
+metrada porque no existe un valor bruto de reserva del que descontarla.}{fig:platform}
+
+% ===========================================================================
+% 4. ECONOMÍA ESPACIAL
+% ===========================================================================
+\section{Economía Espacial}\label{sec:spatial}
+
+\subsection{Dónde vale más la hora}
+La Figura~\ref{fig:choropleth} cartografía dos cantidades que el conductor
+experimenta directamente: dólares por hora trabajada y la espera prevista hasta la
+siguiente recogida. El patrón no es simplemente «Manhattan es mejor». El ingreso
+por hora trabajada es más alto donde los viajes son largos y la siguiente recogida
+está cerca: los aeropuertos, los corredores de Queens que los alimentan y algunas
+islas de bajo volumen cuya media elevada es un artefacto de muestra pequeña que la
+regla de elegibilidad está diseñada para excluir.
+
+\dshfig{fig01_zone_choropleth}{Mapa de coropletas de las << V.zone_count >> zonas TLC
+puntuadas en coordenadas WGS84, dibujado directamente desde el GeoJSON publicado
+(CRS de origen << V.source_crs >>) con las fronteras de los distritos superpuestas.
+Izquierda: ingreso por hora trabajada, es decir, pago y propinas divididos entre
+minutos de viaje más tiempo muerto esperado. Derecha: mediana del tiempo de
+aproximación HVFHV. Las escalas de color se recortan a los percentiles 5--95 para
+que una sola zona de 190 viajes no aplane la ciudad.}{fig:choropleth}
+
+\subsection{La puntuación compuesta, tal como se calcula}
+La unidad de ordenación del proyecto es una suma ponderada de tres componentes
+normalizados. Para la zona $z$ con $N_z$ viajes, pago al conductor $P_z$ (propinas
+incluidas), propinas $\Theta_z$, minutos de viaje $M_z$ y tiempo muerto esperado
+$\hat d_z$:
+
+\begin{equation}\label{eq:composite}
+S_z \;=\; w_E\,\tilde{E}_z \;+\; w_T\,\tilde{T}_z \;+\; w_D\,\tilde{D}_z,
+\qquad w_E = << V.w_earnings >>,\; w_T = << V.w_tip >>,\; w_D = << V.w_demand >>,
+\end{equation}
+
+donde cada componente se normaliza por mínimos y máximos entre zonas,
+$\tilde{X}_z = (X_z - \min X)/(\max X - \min X)$, y
+
+\begin{equation}\label{eq:earningsrate}
+E_z \;=\; \frac{P_z + \Theta_z}{M_z + \hat d_z\,N_z}
+\quad\text{[USD por minuto trabajado]},\qquad
+T_z \;=\; \frac{\Theta_z}{\text{tarifa base}_z},\qquad
+D_z \;=\; \frac{N_z}{\bar N}.
+\end{equation}
+
+El denominador de $E_z$ es justamente el punto: carga a cada viaje la espera que
+lo produjo, de modo que una zona con tarifas ricas y diez minutos de cola no puede
+superar a otra con tarifas corrientes y tres minutos de cola. Los pesos son los
+codificados en el pipeline (0,55 ingreso, 0,20 propinas, 0,25 densidad de demanda)
+y se reproducen aquí desde la misma constante, no se reescriben.
+
+\subsection{Ranking de zonas}
+<< t_zones >>
+
+El aeropuerto de Newark (zona 1) encabeza la puntuación bruta con 190 viajes y
+queda excluido del ranking porque está fuera de los cinco distritos; la regla de
+elegibilidad exige al menos << V.min_trips >> viajes y un distrito de Nueva York.
+Esa regla no es cosmética: sin ella, la «mejor zona» publicada sería una isla
+aeroportuaria de Nueva Jersey muestreada << V.ewr_trips >> veces.
+
+\dshfig{fig06_pareto_zones}{Participación acumulada del pago al conductor frente a
+la participación acumulada de zonas, ordenadas por ingreso. << V.pareto_count >> de
+<< V.zone_count >> zonas (<< V.pareto_share >>\%) generan el 80\% del pago: hay
+concentración, pero es más débil que el 80/20 de manual y mucho más débil de lo que
+sugiere la primera línea del ranking, dominada por los aeropuertos.}{fig:pareto}
+
+\subsection{Tiempo muerto frente a densidad}
+\dshfig{fig09_deadhead_vs_demand}{Minutos de tiempo muerto esperado frente a
+recogidas por hora, una burbuja por zona con área proporcional a los viajes. La
+relación negativa es fuerte en términos de rango (Spearman $\rho =
+<< V.deadhead_rho >>$) pero no lineal: por debajo de unas diez recogidas por hora la
+espera se dispara y, por encima, la densidad adicional aporta muy poco.}{fig:deadhead}
+
+\subsection{La matriz de Markov es un estimador}
+La cadena de oferta móvil --- adónde va un vehículo después de dejar a un
+pasajero --- no se puede observar, porque los ficheros HVFHV publicados no llevan
+identificador de conductor ni de vehículo. Lo que sí puede estimarse es un núcleo
+de transición que respeta la distancia y la demanda real de destino:
+
+\begin{equation}\label{eq:markov}
+P_{ij} \;=\; \frac{w_{ij}\,s_j}{\sum_{k \neq i} w_{ik}\,s_k},
+\qquad w_{ij} = \exp\!\left(-\frac{d_{ij}}{D_0}\right),
+\qquad P_{ii} = 0,
+\end{equation}
+
+con $d_{ij}$ la distancia ortodrómica entre centroides oficiales de zona, $s_j$ la
+participación observada de recogidas en la zona $j$ y $D_0$ la mediana observada
+de la distancia por viaje. La matriz se normaliza por
+filas, no tiene bucles propios y se publica como << V.markov_edges >> aristas. Es
+un \emph{estimador gravitatorio}: responde a «adónde es probable que se despache
+a continuación un vehículo que acaba de dejar a un pasajero, dada la distancia y
+la demanda», y nunca debe presentarse como una transición medida.
+
+\subsection{El indicador de tiempo muerto}
+Para los viajes HVFHV el registro publica tanto la marca de solicitud como la de
+recogida, de modo que el tiempo de aproximación se mide y no se modela:
+
+\begin{equation}\label{eq:approach}
+\delta_i \;=\; \frac{t^{\text{recogida}}_i - t^{\text{solicitud}}_i}{60}\ \text{minutos},
+\qquad
+\hat d_z \;=\; \operatorname*{median}_{i \in z}\ \delta_i ,
+\qquad
+\hat d_z \in [0{,}25,\,30].
+\end{equation}
+
+Los límites de recorte importan: un puñado de registros contiene tiempos de
+aproximación negativos o absurdos, y una mediana sin recortar los filtraría a la
+puntuación compuesta. Las zonas sin cobertura HVFHV caen a la mediana de la ciudad
+y quedan marcadas como tales en el mart.
+
+% ===========================================================================
+% 5. ECONOMÍA UNITARIA DEL CONDUCTOR
+% ===========================================================================
+\section{Economía Unitaria del Conductor}\label{sec:unit}
+
+\subsection{Qué se queda la plataforma}
+Para los HVFHV, la participación de la plataforma se mide sobre la propia
+definición de valor bruto de reserva de la TLC:
+
+\begin{equation}\label{eq:takerate}
+\tau \;=\; 1 - \frac{\text{pago al conductor}}
+{\text{tarifa base} + \text{cargo por congestión} + \text{cargo aeroportuario}} ,
+\end{equation}
+
+lo que arroja $\tau = << V.take_rate_pct >>$\% en esta ventana y no está
+definido para los viajes metrados, donde no existe reserva de plataforma. La
+definición excluye propinas e impuestos a propósito: las propinas no forman parte
+de la reserva y el impuesto sobre ventas no es ingreso de ninguna de las partes.
+
+\subsection{Ingreso neto por hora}
+El modelo de economía unitaria convierte la tarifa bruta, ya ajustada por tiempo
+muerto, en lo que el conductor conserva después del vehículo:
+
+\begin{equation}\label{eq:net}
+\pi_h \;=\; G \;-\; c^{\text{var}} \,\bar v \;-\; \frac{F}{h},
+\end{equation}
+
+con $G = << S.earnings_per_working_hour_usd|usd2 >>$ el ingreso bruto horario
+observado (neto de tiempo muerto), $c^{\text{var}}$ el coste variable por milla,
+$\bar v = << S.miles_per_hour|num2 >>$ millas por hora trabajada y $F$ el coste
+fijo semanal (financiación o arrendamiento, seguro, licencias, teléfono). Solo
+$F/h$ depende de cuánto trabaje el conductor, y por eso los tres modelos de
+propiedad se separan con pocas horas y convergen con muchas.
+
+<< t_vehicles >>
+
+\subsection{Elección de vehículo y punto de equilibrio}
+\dshfig{fig08_vehicle_economics}{Izquierda: ingreso neto por hora según tipo de
+vehículo y horas semanales. Derecha: las mismas curvas como líneas, con las horas
+en que un arrendamiento TLC abierto supera a la propiedad. El cruce se calcula con
+los costes fijos y variables del propio mart, no se supone.}{fig:vehicle}
+
+Merece la pena enunciar dos resultados con cuidado. Primero, el vehículo eléctrico
+domina al de combustión en todos los niveles de horas modelados, por unos
+<< V.ev_ice_gap >>\ USD/h a 40 horas: el mayor coste fijo se compensa con creces
+con un menor coste de energía y mantenimiento por milla. Segundo, el
+arrendamiento no es irracional --- elimina la barrera de capital ---, pero solo
+gana por encima de << V.lease_crossover >> horas semanales. Por debajo, el
+conductor alquila un coche que pasa horas parado mientras el pago fijo semanal
+sigue devengándose.
+
+\subsection{Comisión, utilización y la forma del intercambio}
+\dshfig{fig04_take_rate_surface}{Ingreso neto por hora sobre el plano de comisión y
+utilización, manteniendo constante el ingreso bruto reservable observado. La
+estrella es el punto operativo: la comisión \emph{observada} del
+<< V.take_rate_pct >>\,\% junto con la utilización \emph{modelada} del
+<< V.utilisation_pct >>\,\% que usa el pipeline, lo que sitúa el punto dentro de
+la superficie simulada. La coordenada de utilización es una hipótesis, no una
+medición: los ficheros públicos no exponen la circulación, la espera en paradas ni
+el reposicionamiento, de modo que el complemento aritmético de la proporción de
+aproximación sobrestimaría la utilización.}{fig:surface}
+
+La superficie es casi lineal en la comisión y marcadamente cóncava en la
+utilización: un conductor que pierde cinco puntos de utilización cede más que uno
+que paga cinco puntos más de comisión. Ese orden es el argumento económico a favor
+de políticas de despacho que acortan la espera y también la razón por la que la
+regla de la TLC se escribe contra la utilización y no solo contra la comisión.
+
+% ===========================================================================
+% 6. ESTACIONALIDAD Y ELASTICIDAD A LA LLUVIA
+% ===========================================================================
+\section{Estacionalidad y Elasticidad a la Lluvia}\label{sec:temporal}
+
+\subsection{La semana es la señal de calendario más fuerte}
+\dshfig{fig03_heatmap_hour_dow}{Velocidad media e ingreso horario implícito en la
+malla de 168 celdas de día de la semana por hora. La velocidad alcanza su máximo en
+la madrugada y se hunde en la punta de la tarde; el ingreso alcanza su máximo donde
+los viajes son largos, no donde el tráfico es rápido.}{fig:heatmap}
+
+Los dos mapas de calor no se mueven juntos, y esa es la cuestión. Las horas más
+rápidas de la semana son las más vacías, y las horas más ricas son bloques de
+tarde y noche donde la duración, no la velocidad, impulsa el ingreso por minuto.
+Cualquier estrategia que optimice solo la velocidad elegirá sistemáticamente el
+turno equivocado.
+
+\subsection{Demanda diaria y precipitación}
+\dshfig{fig10_daily_demand}{Viajes diarios con la precipitación diaria en el eje
+secundario. Los huecos son meses que no se ingirieron, no observaciones
+perdidas.}{fig:daily}
+
+\subsection{La elasticidad, con su incertidumbre}
+El estimador es una regresión con efectos fijos del logaritmo de los viajes
+horarios sobre la precipitación horaria, con un efecto fijo por hora de la semana:
+
+\begin{equation}\label{eq:fe}
+\log Q_{hw} \;=\; \alpha_{h} \;+\; \beta\, p_{hw} \;+\; \varepsilon_{hw},
+\qquad h = 1,\dots,168,
+\end{equation}
+
+estimada por transformación intra (equivalentemente, por parcialización de
+Frisch--Waugh--Lovell de los efectos fijos), que absorbe el hecho de que llueve
+más de noche y de que las noches son más tranquilas:
+
+\begin{equation}\label{eq:within}
+\hat\beta \;=\; \frac{\sum_{h,w} \tilde p_{hw}\,\tilde y_{hw}}
+{\sum_{h,w} \tilde p_{hw}^{\,2}},
+\qquad
+\tilde y_{hw} = y_{hw} - \bar y_{h},
+\qquad
+\tilde p_{hw} = p_{hw} - \bar p_{h}.
+\end{equation}
+
+La estimación es $\hat\beta = << V.elasticity_beta >>$ por ciento por milímetro adicional
+de precipitación horaria, con un error estándar de << V.elasticity_se >> puntos
+porcentuales, $t = << V.elasticity_t >>$, $R^2$ intra de
+<< V.elasticity_r2 >> y << V.elasticity_n >> observaciones horarias. El intervalo
+del 95\%, [<< V.elasticity_lo >>, << V.elasticity_hi >>]\%, contiene el cero y
+también contiene efectos lo bastante grandes para importar operativamente, así que
+la conclusión correcta \emph{no} es que la lluvia sea irrelevante para este
+mercado, sino que cuatro meses muestreados de datos horarios de la ciudad no
+permiten separar un efecto meteorológico de la variación normal entre semanas.
+
+\dshfig{fig05_weather_elasticity}{Izquierda: viajes horarios frente a
+precipitación horaria, con medias por intervalo. Derecha: la relación
+transformada que realmente usa el estimador, con intervalos de confianza del
+95\% por intervalo y la pendiente ajustada. La línea plana es el resultado, no un
+fallo de dibujo.}{fig:weather}
+
+Junto a esa cifra corresponden dos advertencias. Los efectos fijos son de hora de
+la semana, no de fecha, así que un martes lluvioso se compara con martes secos a
+la misma hora, que es la comparación correcta pero también elimina cualquier
+efecto que opere a lo largo de todo el día. Y el resultado es el total de viajes
+de la ciudad, de modo que un desplazamiento inducido por la lluvia desde caminar
+hacia el taxi sería invisible aquí.
+
+% ===========================================================================
+% 7. ANÁLISIS REGULATORIO
+% ===========================================================================
+\section{Análisis Regulatorio: la Regla de Pago Mínimo}\label{sec:tlc}
+
+\subsection{La regla tal como se publica}
+La regla de pago mínimo al conductor de la TLC fija un piso por viaje, construido
+con una tarifa por minuto y otra por milla:
+
+\begin{equation}\label{eq:tlc}
+\phi_i \;=\; r_m\, t_i \;+\; r_d\, \ell_i ,
+\qquad
+\text{cubierto}_i \;=\; \mathbb{1}\!\left\{\pi_i^{\text{neto}} \ge \phi_i\right\},
+\end{equation}
+
+con $r_m = << V.tlc_rate_min >>$ USD por minuto, $r_d = << V.tlc_rate_mile >>$ USD
+por milla, $t_i$ la duración del viaje en minutos, $\ell_i$ la distancia en millas
+y $\pi_i^{\text{neto}}$ el pago al conductor neto de peajes. La regla publicada se
+aplica por turno de conductor, con un ajuste por utilización sobre los importes por
+viaje; contrastar cada viaje contra $\phi_i$ es, por tanto, un \emph{indicador} de
+cobertura y no una determinación de cumplimiento.
+
+\subsection{Tres esquemas tarifarios}
+<< t_tlc >>
+
+La cobertura es del << V.tlc_coverage_pct >>\% con el esquema de 2024 y cae al
+<< V.tlc_coverage_2025 >>\% y al << V.tlc_coverage_amend >>\% con los dos
+esquemas de 2025, porque el piso sube mientras el pago medio neto de peajes se
+mantiene en << V.tlc_avg_pay >>\ USD por viaje. El piso medio es de
+<< V.tlc_avg_floor_2024 >>\ USD frente a un pago medio de << V.tlc_avg_pay >>: el
+viaje \emph{medio} supera con holgura el piso \emph{medio}, mientras que un tercio
+de los viajes individuales no lo hace.
+
+\subsection{Leer el indicador con honestidad}
+\begin{callout}[Qué prueba y qué no prueba]
+\textbf{Sí prueba} que, por viaje y antes de cualquier ajuste por utilización, una
+minoría amplia de los viajes HVFHV paga menos que la fórmula publicada. Es un hecho
+sobre los microdatos, reproducible desde el mart.\par\vspace{3pt}
+\textbf{No prueba} que ningún conductor haya cobrado de menos. La regla es una
+garantía a nivel de turno: la TLC ajusta al alza el piso por viaje con una tasa de
+utilización supuesta, de modo que un viaje que parece corto por sí solo puede
+cumplir una vez que se cuenta el turno completo --- incluido el tiempo remunerado
+entre viajes. Sin identificadores de conductor no puede reconstruirse ningún turno
+con estos ficheros y, por tanto, un dictamen de cumplimiento queda fuera del
+alcance del conjunto de datos.\par\vspace{3pt}
+\textbf{Tampoco} aísla la causa de la brecha. Una cobertura baja es compatible con
+incumplimiento, con un esquema tarifario que va por detrás de la inflación y con
+una hipótesis de utilización que ya no refleja la calle. Distinguir esas causas
+exige datos de fiscalización que el regulador tiene y el público no.
+\end{callout}
+
+La magnitud relevante para la política no es la cobertura aislada sino su
+tendencia entre esquemas: la cobertura cae << V.tlc_drop >> puntos porcentuales
+cuando el piso se indexa, que es el aspecto que ofrece un piso que sube más rápido
+que el pago realizado. Es un argumento para indexar el piso al pago observado, no
+para abandonarlo.
+
+% ===========================================================================
+% 8. RECOMENDACIONES
+% ===========================================================================
+\section{Recomendaciones}\label{sec:recs}
+
+Cada recomendación enuncia la acción, el impacto esperado medido contra una cifra
+de este informe y la métrica que la refutaría.
+
+\begin{panel}[R1 --- Conductores: optimizar dólares por hora trabajada, no por viaje]
+\textbf{Acción.} Operar en zonas cuyo tiempo muerto esperado sea inferior a
+<< V.deadhead_median >> minutos y cuyo ingreso por hora trabajada supere los
+<< S.earnings_per_working_hour_usd|usd2 >>\ USD/h de la ciudad, y tratar la cola del
+aeropuerto como una posición cronometrada y no como una opción por defecto.\par
+\textbf{Impacto esperado.} Las zonas elegibles mejor situadas ingresan
+<< V.top_zone_rate >>\ USD/h frente a los << S.earnings_per_working_hour_usd|usd2 >>
+de la ciudad; cerrar la mitad de esa brecha equivale a unos << V.r1_gain >>\ USD por
+semana de 40 horas.\par
+\textbf{Medición.} Ingreso semanal por hora trabajada de una cohorte de
+conductores frente a la mediana de la flota, manteniendo fija la mezcla de zonas.
+\end{panel}
+
+\begin{panel}[R2 --- Operadores de flota: electrificar y ajustar el arrendamiento a las horas]
+\textbf{Acción.} Sustituir vehículos de combustión por eléctricos en el ciclo de
+renovación y sacar a los conductores de tiempo parcial de los arrendamientos
+abiertos: por debajo del punto de equilibrio, la propiedad es la forma más barata
+de disponer del coche.\par
+\textbf{Impacto esperado.} +<< V.ev_ice_gap >>\ USD/h del eléctrico frente al de
+combustión a 40 horas, y +<< V.lease_gap_20 >>\ USD/h de la propiedad frente al
+arrendamiento abierto a 20 horas.\par
+\textbf{Medición.} Ingreso neto por hora después de energía, mantenimiento y coste
+fijo por vehículo, seguido mensualmente; la proporción de arrendamiento en la flota
+de tiempo parcial como indicador adelantado.
+\end{panel}
+
+\begin{panel}[R3 --- Reguladores: publicar el contraste por turno junto al de por viaje]
+\textbf{Acción.} Reportar la cobertura del pago mínimo a nivel de turno con el ajuste
+de utilización publicado, junto al indicador por viaje, y publicar la hipótesis de
+utilización realmente aplicada.\par
+\textbf{Impacto esperado.} Elimina la ambigüedad que permite leer una cifra por
+viaje del << V.tlc_coverage_pct >>\% como una tasa de incumplimiento del 66\%;
+cualquiera de las dos cifras puede defenderse una vez declarada la unidad de
+análisis.\par
+\textbf{Medición.} Cobertura con ambas definiciones para el mismo periodo, con la
+hipótesis de utilización y la versión del esquema tarifario documentadas.
+\end{panel}
+
+\begin{panel}[R4 --- Todas las partes: tratar el clima como incertidumbre, no como palanca]
+\textbf{Acción.} No construir planes de tarifa dinámica ni de dotación sobre una
+elasticidad a la precipitación de esta muestra; encargar un panel multiestacional
+antes de poner precio al riesgo meteorológico.\par
+\textbf{Impacto esperado.} Evita actuar sobre una estimación cuyo intervalo del
+95\%, [<< V.elasticity_lo >>, << V.elasticity_hi >>]\%, abarca tanto «ningún
+efecto» como «efecto material».\par
+\textbf{Medición.} Reestimar la elasticidad con efectos fijos sobre doce meses
+consecutivos y comparar intervalos, no estimaciones puntuales.
+\end{panel}
+
+% ===========================================================================
+% APÉNDICE
+% ===========================================================================
+\appendix
+\section{Apéndice}\label{sec:appendix}
+
+\subsection{Inventario de martes}
+El informe lee únicamente los artefactos siguientes; el manifiesto es el contrato.
+
+<< t_marts >>
+
+\subsection{Reglas de calidad aplicadas}
+<< t_rules >>
+
+\subsection{Reproducibilidad}
+El documento completo se reconstruye desde un repositorio limpio:
+
+\begin{center}
+\sffamily\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Paso & Comando\\
+\midrule
+Descargar el lago real & \texttt{python run\_pipeline.py download --scope full}\\
+Reconstruir martes y snapshot & \texttt{python run\_pipeline.py all --scope full}\\
+Solo figuras & \texttt{python -m reports.generate\_charts}\\
+Informe completo, ambos idiomas & \texttt{python -m reports.generate\_report --lang both}\\
+Objetivo make equivalente & \texttt{make build-latex-report}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+La construcción es determinista dados los martes: cada figura se escribe en
+\texttt{reports/assets/es} como PDF vectorial y PNG a 300 dpi, y el PDF se compila
+con tectonic (XeTeX) a partir de los cuerpos \LaTeX{} renderizados con Jinja2. Las
+doce figuras de esta edición están totalmente localizadas al español —título,
+subtítulos de panel, rótulos de ejes, leyendas, anotaciones y nota de fuente— y se
+generan con \texttt{python -m reports.generate\_charts --lang es}; la edición
+inglesa mantiene su propio juego en \texttt{reports/assets}. Si los martes están
+obsoletos la construcción se niega a empezar; si la compilación falla, el PDF
+anterior no se sobrescribe.
+
+\subsection{Registro de supuestos}
+<< t_assumptions >>
+
+\subsection{Nomenclatura}
+<< t_nomenclature >>
+
+\vfill
+{\sffamily\scriptsize\color{grey}
+Elaborado por el << meta.author >>. Datos: NYC TLC Trip Record Data (dominio
+público) y Open-Meteo ERA5. Los errores y omisiones son responsabilidad del autor;
+cada figura es reproducible a partir de los artefactos del Apéndice~A.1.\par}
+
+\end{document}

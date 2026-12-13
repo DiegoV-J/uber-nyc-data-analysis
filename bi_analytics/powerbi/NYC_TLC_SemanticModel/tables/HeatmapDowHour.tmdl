@@ -1,0 +1,91 @@
+table HeatmapDowHour
+	lineageTag: baab0b09-8833-5a7b-aabf-3448da9e4fd4
+	description: Citywide day-of-week x hour demand and revenue grid.
+
+	column pickup_dow
+		dataType: int64
+		formatString: 0
+		lineageTag: 813aa3d8-8787-50e8-b29f-5d081fa215f6
+		summarizeBy: none
+		sourceColumn: pickup_dow
+
+		annotation SummarizationSetBy = Automatic
+
+	column day_name
+		dataType: string
+		lineageTag: e880f766-1657-5150-9766-983ecb5e392f
+		summarizeBy: none
+		sourceColumn: day_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column pickup_hour
+		dataType: int64
+		formatString: 0
+		lineageTag: 7a2ee1d1-554a-564e-adc8-fecbee740a3c
+		summarizeBy: none
+		sourceColumn: pickup_hour
+
+		annotation SummarizationSetBy = Automatic
+
+	column trips
+		dataType: int64
+		formatString: #,0
+		lineageTag: 51d026af-5613-57ab-94b6-a1c9b23124f4
+		summarizeBy: sum
+		sourceColumn: trips
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_speed_mph
+		dataType: double
+		formatString: 0.0
+		lineageTag: 460d8791-cb6d-519f-be17-dbc84d6a615d
+		summarizeBy: none
+		sourceColumn: avg_speed_mph
+
+		annotation SummarizationSetBy = Automatic
+
+	column avg_revenue_per_min
+		dataType: double
+		formatString: 0.0000
+		lineageTag: f9781cae-3b46-59be-aea3-bf535946a087
+		summarizeBy: none
+		sourceColumn: avg_revenue_per_min
+
+		annotation SummarizationSetBy = Automatic
+
+	column implied_hourly_usd
+		dataType: double
+		formatString: $#,##0.00
+		lineageTag: ea087c70-92ad-5634-8f3f-9e115b1be7f7
+		summarizeBy: none
+		sourceColumn: implied_hourly_usd
+
+		annotation SummarizationSetBy = Automatic
+
+	measure 'Peak Cell Revenue per Minute' = MAX ( 'HeatmapDowHour'[avg_revenue_per_min] )
+		formatString: 0.0000
+		displayFolder: 01 Demand
+		lineageTag: 749dc432-7a7b-55c7-ab1a-5eebcab5ec0a
+		description: Best day-hour cell by revenue per minute.
+
+	partition HeatmapDowHour = m
+		mode: import
+		source =
+				let
+				    Source = fnGetMart("heatmap_dow_hour.csv"),
+				    Typed = fnApplySchema(
+				        Source,
+				        [
+				        pickup_dow = Int64.Type,
+				        day_name = type text,
+				        pickup_hour = Int64.Type,
+				        trips = Int64.Type,
+				        avg_speed_mph = type number,
+				        avg_revenue_per_min = type number,
+				        implied_hourly_usd = type number
+				    ]
+				    )
+				in
+				    Typed

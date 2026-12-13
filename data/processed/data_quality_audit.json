@@ -1,0 +1,289 @@
+{
+  "pipeline_version": "2.0.0",
+  "run_id": "20261020T180824-c620e5",
+  "analysis_window": {
+    "year": 2025,
+    "months": [
+      1,
+      4,
+      7,
+      10
+    ],
+    "source": "NYC TLC open data (CloudFront Parquet)",
+    "applied_guard": [
+      "2024-12-31 20:47:55",
+      "2025-11-01 02:01:47"
+    ]
+  },
+  "ingestion": {
+    "total_rows": 96894803,
+    "rows_by_service": {
+      "hvfhv": 81121362,
+      "yellow": 15773441
+    },
+    "rows_by_period": {
+      "2009-01": 1,
+      "2024-12": 21,
+      "2025-01": 23880870,
+      "2025-02": 1,
+      "2025-03": 4,
+      "2025-04": 23724529,
+      "2025-05": 3,
+      "2025-06": 6,
+      "2025-07": 23551968,
+      "2025-09": 10,
+      "2025-10": 25737387,
+      "2025-11": 3
+    },
+    "column_count": 29,
+    "columns": [
+      "service_type",
+      "hvfhv_license_num",
+      "platform",
+      "request_datetime",
+      "on_scene_datetime",
+      "pickup_datetime",
+      "dropoff_datetime",
+      "pu_location_id",
+      "do_location_id",
+      "trip_miles",
+      "trip_time_mins",
+      "base_passenger_fare",
+      "tolls",
+      "bcf",
+      "sales_tax",
+      "congestion_surcharge",
+      "airport_fee",
+      "tips",
+      "driver_pay",
+      "cbd_congestion_fee",
+      "total_amount",
+      "shared_request_flag",
+      "shared_match_flag",
+      "wav_request_flag",
+      "wav_match_flag",
+      "access_a_ride_flag",
+      "passenger_count",
+      "payment_type",
+      "source_file"
+    ],
+    "profile_seconds": 0.89
+  },
+  "cleaning": {
+    "rows_in": 96894803,
+    "rows_out": 95572345,
+    "retention_rate": 0.986352,
+    "waterfall": [
+      {
+        "reason": "RETAINED",
+        "rows": 95572345,
+        "share": 0.986352,
+        "description": "Passed every rule."
+      },
+      {
+        "reason": "negative_fare",
+        "rows": 905996,
+        "share": 0.00935,
+        "description": "Negative fare, total or driver pay (refund / chargeback / voided trip)."
+      },
+      {
+        "reason": "nonpositive_duration",
+        "rows": 160817,
+        "share": 0.00166,
+        "description": "Trip duration zero, negative or null."
+      },
+      {
+        "reason": "duration_below_1_min",
+        "rows": 154985,
+        "share": 0.0016,
+        "description": "Trip shorter than 1 minute (cancelled / mis-dispatched)."
+      },
+      {
+        "reason": "speed_below_0.5_mph",
+        "rows": 56321,
+        "share": 0.000581,
+        "description": "Average speed below 0.5 mph on a positive-distance trip."
+      },
+      {
+        "reason": "zero_distance_long_trip",
+        "rows": 32849,
+        "share": 0.000339,
+        "description": "Zero distance with more than 30 minutes elapsed (stuck meter)."
+      },
+      {
+        "reason": "duration_above_180_min",
+        "rows": 9744,
+        "share": 0.000101,
+        "description": "Trip longer than 180 minutes (forgotten meter)."
+      },
+      {
+        "reason": "speed_above_80_mph",
+        "rows": 1005,
+        "share": 1e-05,
+        "description": "Average speed above 80 mph (GPS or timer fault)."
+      },
+      {
+        "reason": "distance_above_150_miles",
+        "rows": 736,
+        "share": 8e-06,
+        "description": "Trip distance above 150 miles (outside plausible NYC range)."
+      },
+      {
+        "reason": "fare_above_ceiling",
+        "rows": 4,
+        "share": 0.0,
+        "description": "Base fare above USD 2,000 (data-entry or unit error)."
+      },
+      {
+        "reason": "timestamp_outside_window",
+        "rows": 1,
+        "share": 0.0,
+        "description": "Pickup timestamp outside the published analysis window (stray record)."
+      }
+    ],
+    "null_profile": {
+      "service_type": 0.0,
+      "hvfhv_license_num": 0.15146,
+      "platform": 0.0,
+      "request_datetime": 0.15146,
+      "on_scene_datetime": 0.204138,
+      "pickup_datetime": 0.0,
+      "dropoff_datetime": 0.0,
+      "pu_location_id": 0.0,
+      "do_location_id": 0.0,
+      "trip_miles": 0.0,
+      "trip_time_mins": 0.0,
+      "base_passenger_fare": 0.0,
+      "tolls": 0.0,
+      "bcf": 0.0,
+      "sales_tax": 0.0,
+      "congestion_surcharge": 0.027309,
+      "airport_fee": 0.027309,
+      "tips": 0.0,
+      "driver_pay": 0.0,
+      "cbd_congestion_fee": 0.0,
+      "total_amount": 0.0,
+      "shared_request_flag": 0.15146,
+      "shared_match_flag": 0.15146,
+      "wav_request_flag": 0.15146,
+      "wav_match_flag": 0.15146,
+      "access_a_ride_flag": 0.15146,
+      "passenger_count": 0.875848,
+      "payment_type": 0.84854,
+      "source_file": 0.0
+    },
+    "date_range": [
+      "2024-12-31 20:47:55",
+      "2025-11-01 02:01:47"
+    ],
+    "contract_status": "passed",
+    "contract_errors": [],
+    "zero_distance_trips": 216736,
+    "unknown_zone_trips": 3715316,
+    "elapsed_seconds": 28.06
+  },
+  "rules_applied": [
+    {
+      "rule": "missing_timestamp",
+      "predicate": "pickup_datetime IS NULL OR dropoff_datetime IS NULL",
+      "description": "Pickup or dropoff timestamp is null."
+    },
+    {
+      "rule": "timestamp_outside_window",
+      "predicate": "pickup_datetime < DATE '2024-12-30' OR pickup_datetime >= DATE '2025-11-03'",
+      "description": "Pickup timestamp outside the published analysis window (stray record)."
+    },
+    {
+      "rule": "invalid_pickup_zone",
+      "predicate": "pu_location_id IS NULL OR pu_location_id < 1 OR pu_location_id > 265",
+      "description": "Pickup LocationID outside the 1..265 TLC domain."
+    },
+    {
+      "rule": "invalid_dropoff_zone",
+      "predicate": "do_location_id IS NULL OR do_location_id < 1 OR do_location_id > 265",
+      "description": "Dropoff LocationID outside the 1..265 TLC domain."
+    },
+    {
+      "rule": "negative_fare",
+      "predicate": "base_passenger_fare < 0 OR total_amount < 0 OR driver_pay < 0 OR COALESCE(tips, 0) < 0",
+      "description": "Negative fare, total or driver pay (refund / chargeback / voided trip)."
+    },
+    {
+      "rule": "fare_above_ceiling",
+      "predicate": "base_passenger_fare > 2000.0",
+      "description": "Base fare above USD 2,000 (data-entry or unit error)."
+    },
+    {
+      "rule": "nonpositive_duration",
+      "predicate": "trip_time_mins IS NULL OR trip_time_mins <= 0",
+      "description": "Trip duration zero, negative or null."
+    },
+    {
+      "rule": "duration_below_1_min",
+      "predicate": "trip_time_mins < 1.0",
+      "description": "Trip shorter than 1 minute (cancelled / mis-dispatched)."
+    },
+    {
+      "rule": "duration_above_180_min",
+      "predicate": "trip_time_mins > 180.0",
+      "description": "Trip longer than 180 minutes (forgotten meter)."
+    },
+    {
+      "rule": "negative_distance",
+      "predicate": "trip_miles < 0",
+      "description": "Negative trip distance."
+    },
+    {
+      "rule": "distance_above_150_miles",
+      "predicate": "trip_miles > 150.0",
+      "description": "Trip distance above 150 miles (outside plausible NYC range)."
+    },
+    {
+      "rule": "speed_above_80_mph",
+      "predicate": "trip_miles > 0 AND trip_time_mins > 0 AND (trip_miles / (trip_time_mins / 60.0)) > 80.0",
+      "description": "Average speed above 80 mph (GPS or timer fault)."
+    },
+    {
+      "rule": "speed_below_0.5_mph",
+      "predicate": "trip_miles > 0 AND trip_time_mins >= 1.0 AND (trip_miles / (trip_time_mins / 60.0)) < 0.5",
+      "description": "Average speed below 0.5 mph on a positive-distance trip."
+    },
+    {
+      "rule": "zero_distance_long_trip",
+      "predicate": "trip_miles = 0 AND trip_time_mins > 30",
+      "description": "Zero distance with more than 30 minutes elapsed (stuck meter)."
+    }
+  ],
+  "quality_rules_config": {
+    "min_speed_mph": 0.5,
+    "max_speed_mph": 80.0,
+    "min_duration_mins": 1.0,
+    "max_duration_mins": 180.0,
+    "max_trip_miles": 150.0,
+    "min_fare": 0.0,
+    "max_fare": 2000.0,
+    "min_zone_id": 1,
+    "max_zone_id": 265,
+    "unknown_zone_ids": [
+      264,
+      265
+    ],
+    "bbox_lat_min": 40.4774,
+    "bbox_lat_max": 40.9176,
+    "bbox_lon_min": -74.2591,
+    "bbox_lon_max": -73.7002
+  },
+  "notes": [
+    "Rejections are attributed to the first rule violated, so the waterfall is exact.",
+    "Speed bounds apply only where trip_miles > 0 because speed is undefined at zero distance.",
+    "Zones 264 (Unknown) and 265 (Outside NYC) are retained but flagged and excluded from rankings.",
+    "Records whose pickup falls outside the published analysis window are rejected as stray timestamps."
+  ],
+  "weather": {
+    "hours": 7296.0
+  },
+  "window_guard": [
+    "2024-12-30",
+    "2025-11-03"
+  ]
+}
